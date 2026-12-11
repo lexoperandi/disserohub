@@ -27,10 +27,10 @@ npm run release -- --check-ci
 
 O gate em `scripts/release-ci.ts` usa apenas GET pelos CLIs, com estes vínculos:
 
-- Projeto `00f1e232-fe64-455d-a441-42f4619ffb4f`, organização `f85f07d9-7ed4-4135-a871-b1bcee70304a` e definição `34c71e1f-260c-4f59-ae03-a8377d27eaeb`.
-- Repositório GitHub `brunoflma/disserohub`, ID `1419434722`, tanto para configuração quanto para checkout.
+- Organização `lexoperandi` (`538cda86-07f3-40d5-aa57-d1bd46ea0246`), projeto `98985099-5143-4063-9f80-990da9d5f181`, slug `circleci/BKPr3rSK4ijSxrCjfiAyMf/Kqu7mGEhh57H6mZVykYTZJ` e definição `7a2bcb89-702e-4da0-a8d1-9fe5a24c9b9e`.
+- Repositório GitHub `lexoperandi/disserohub`, ID `1419434722`, tanto para configuração quanto para checkout.
 - SHA de 40 caracteres em `GET /api/v3/runs/{id}` → `data.references.event.attributes.vcs.revision`, além do checkout/evento em `GET /api/v2/pipeline/{id}`.
-- Run mais recente de main/definição com `phase=ended/current_outcome=succeeded`; workflow `verify_main_and_pull_requests` mais recente em `success`; job de build `verify` realmente presente, terminado e bem-sucedido. As rotas v2 de workflow/jobs e detalhe do job conferem seus IDs, projeto, organização e pipeline.
+- Run mais recente de main/definição com `phase=ended/current_outcome=succeeded`; workflow `verify_main_and_pull_requests` mais recente em `success`; job de build `verify` realmente presente, terminado e bem-sucedido. As rotas v2 de workflow/jobs e detalhe do job conferem seus IDs, `project.id`, `project.slug`, `organization.name` (ID da organização) e pipeline.
 
 O resumo `circleci run list --json` abrevia o SHA neste ambiente e não é usado como prova. Um GitHub Check Run agregado também não substitui o job `verify`. Erros de API, paginação incompleta, PR, SHA curto/divergente, job omitido/pulado e falha/rerun/pending mais recente são recusados. Run/workflow/job são relidos antes de devolver a prova; não se procura um verde antigo quando a evidência mais recente falha.
 

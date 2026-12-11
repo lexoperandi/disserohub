@@ -2,11 +2,11 @@ import { createHash } from 'node:crypto';
 import { DISSERO_REPOSITORY } from '../shared/distribution';
 
 export const CI_POLICY = {
-  projectId: '00f1e232-fe64-455d-a441-42f4619ffb4f',
-  organizationId: 'f85f07d9-7ed4-4135-a871-b1bcee70304a',
-  definitionId: '34c71e1f-260c-4f59-ae03-a8377d27eaeb',
+  projectId: '98985099-5143-4063-9f80-990da9d5f181',
+  organizationId: '538cda86-07f3-40d5-aa57-d1bd46ea0246',
+  definitionId: '7a2bcb89-702e-4da0-a8d1-9fe5a24c9b9e',
   repositoryId: '1419434722',
-  projectSlug: 'circleci/XfrfcZpPtgpA9A6Boq3UsT/17mVhvRWTnQtL5SErAnePg',
+  projectSlug: 'circleci/BKPr3rSK4ijSxrCjfiAyMf/Kqu7mGEhh57H6mZVykYTZJ',
   workflow: 'verify_main_and_pull_requests',
   job: 'verify',
   configPath: '.circleci/config.yml',
@@ -141,7 +141,8 @@ export function assertSuccessfulCi(e: CiEvidence, sha: string) {
     && Number.isSafeInteger(job.job_number) && job.job_number > 0
     && timestamp(job.stopped_at) >= timestamp(job.started_at), 'job verify não concluiu com sucesso.');
   requireCi(e.job.name === CI_POLICY.job && e.job.number === job.job_number && e.job.status === 'success'
-    && e.job.project?.id === CI_POLICY.projectId && e.job.project.slug === CI_POLICY.projectSlug
+    && e.job.project?.id === CI_POLICY.projectId
+    && e.job.project?.slug === CI_POLICY.projectSlug
     && e.job.organization?.name === CI_POLICY.organizationId && e.job.pipeline?.id === run.id, 'detalhe do job não pertence ao projeto/pipeline esperado.');
   if (e.job.latest_workflow?.id !== undefined) requireCi(e.job.latest_workflow.id === workflow.id, 'job pertence a outra tentativa de workflow.');
   return { provider: 'circleci', sha, branch: 'main', projectId: CI_POLICY.projectId,

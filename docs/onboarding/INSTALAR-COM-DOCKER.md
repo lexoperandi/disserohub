@@ -4,7 +4,7 @@ Instale o **DisseroHub**, ambiente visual de trabalho do Dissero, na minha máqu
 
 Execute este prompt somente quando eu solicitar a instalação com Docker. Se o pedido for revisar, preparar ou documentar o fluxo, não execute os comandos abaixo.
 
-- **Repositório exclusivo:** https://github.com/brunoflma/disserohub
+- **Repositório exclusivo:** https://github.com/lexoperandi/disserohub
 - **Versão:** release estável publicada nesse repositório; registre a tag e o commit selecionados.
 - **Pasta nova sugerida:** `~/disserohub`; no Windows deste fluxo, dentro da distribuição WSL2 escolhida.
 - **Endereço pretendido:** `https://dissero.localhost`, acessível pelo navegador do usuário.
@@ -28,7 +28,7 @@ Detecte sistema, arquitetura, Git, Node.js, Docker, Compose v2, agentes utilizá
 
 No Windows, localize as contas nativas em `%USERPROFILE%\.claude*` e `%USERPROFILE%\.codex*` quando forem as utilizadas, respeitando `CLAUDE_CONFIG_DIR` e `CODEX_HOME`. Traduza os caminhos para o ambiente coordenador, mas instale hooks com comandos e executáveis válidos no ambiente em que o agente realmente roda. Se essa combinação não puder ser validada, registre o bloqueio; não copie credenciais para o WSL ou para o contêiner e não instale um segundo agente para mascarar o problema.
 
-Procure um DisseroHub existente por serviços, diretórios e portas. Confirme `/api/health`, `/api/updates` com `repo=brunoflma/disserohub` e a origem do checkout quando acessível. Reutilize uma instalação compatível; uma resposta HTTP 200 genérica não basta.
+Procure um DisseroHub existente por serviços, diretórios e portas. Confirme `/api/health`, `/api/updates` com `repo=lexoperandi/disserohub` e a origem do checkout quando acessível. Reutilize uma instalação compatível; uma resposta HTTP 200 genérica não basta.
 
 Uma avaliação de capacidade desfavorável não autoriza desligar ou reconfigurar uma instalação existente. Informe a condição e preserve o ambiente.
 
@@ -46,9 +46,9 @@ Se eu usar Claude Code, confira o mínimo da release selecionada; a referência 
 
 ## 3 Selecionar a release e baixar
 
-Consulte `https://api.github.com/repos/brunoflma/disserohub/releases/latest` ou o GitHub CLI já disponível. Exija uma release sem `draft` e sem `prerelease`, tag estável `vX.Y.Z` ou `vX.Y.Z.N` (revisão própria do DisseroHub) e página pertencente ao DisseroHub. Código público não exige criar uma conta ou token GitHub. Se a consulta falhar, peça uma tag estável publicada que eu possa confirmar; não use a `main` como alternativa.
+Consulte `https://api.github.com/repos/lexoperandi/disserohub/releases/latest` ou o GitHub CLI já disponível. Exija uma release sem `draft` e sem `prerelease`, tag estável `vX.Y.Z` ou `vX.Y.Z.N` (revisão própria do DisseroHub) e página pertencente ao DisseroHub. Código público não exige criar uma conta ou token GitHub. Se a consulta falhar, peça uma tag estável publicada que eu possa confirmar; não use a `main` como alternativa.
 
-Clone `https://github.com/brunoflma/disserohub.git` em uma pasta nova, busque a tag escolhida nessa origem e selecione-a em modo detached. Confira a origem, registre o SHA completo e valide a versão pública do manifesto conforme a regra abaixo. Leia o README da release. Se a pasta já existir ou tiver alterações, preserve-a e não execute reset, stash automático ou sobrescrita.
+Clone `https://github.com/lexoperandi/disserohub.git` em uma pasta nova, busque a tag escolhida nessa origem e selecione-a em modo detached. Confira a origem, registre o SHA completo e valide a versão pública do manifesto conforme a regra abaixo. Leia o README da release. Se a pasta já existir ou tiver alterações, preserve-a e não execute reset, stash automático ou sobrescrita.
 
 A tag deve corresponder exatamente a `v` + `distributionVersion(package.json)`, não apenas a `package.json.version`. Conforme a [política de versionamento](../UPSTREAM-VERSIONING.md), a versão pública é `package.json.version` com `.N` acrescentado quando `disserohub.revision` é maior que zero; revisão ausente ou zero conserva três números. A revisão deve ser um inteiro entre 0 e 999999. Por exemplo, `version=1.0.3` e `disserohub.revision=11` correspondem a `v1.0.3.11`; revisão zero corresponde a `v1.0.3`. Não altere o manifesto para fazê-lo coincidir. Se a tag, a revisão ou a versão pública forem inválidas ou divergentes, pare antes de instalar dependências. Não aceite sufixos de pré-release como `-beta` nem tags com mais de quatro números.
 
@@ -101,7 +101,7 @@ Deixe para mim qualquer senha, aprovação administrativa ou confiança no certi
 ## 7 Verificar o resultado real
 
 1. Confira `http://127.0.0.1:<PORTA_ESCOLHIDA>/api/health`: versão selecionada, `docker=true`, histórico de sessões e recursos aplicáveis. `pty=false` é a limitação esperada deste modo.
-2. Confira `/api/updates`: a origem deve ser `brunoflma/disserohub`. **Verificar agora** consulta releases e não instala código.
+2. Confira `/api/updates`: a origem deve ser `lexoperandi/disserohub`. **Verificar agora** consulta releases e não instala código.
 3. Confira `mod:status` e `codex:status` apenas para os agentes utilizados. Para Codex, confira também a conexão real do auxiliar; descobrir contas ou criar hooks não prova entrega de mensagens.
 4. Abra `https://dissero.localhost` no navegador do usuário. Não use apenas `?mock=1` ou a saúde do contêiner como prova de funcionamento.
 5. Após uma interação neutra minha no agente e as aprovações necessárias, confira o aparecimento da atividade real. Não use documentos ou mensagens de trabalho como teste.

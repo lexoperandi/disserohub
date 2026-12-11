@@ -1,6 +1,6 @@
 # Numeração alinhada ao Habblaud
 
-A partir da 1.0.3, o número de uma release do DisseroHub acompanha o número da release oficial **revisada**. Por exemplo, Habblaud 1.0.3 → DisseroHub 1.0.3. Correções próprias usam um quarto número: **1.0.3.1**, **1.0.3.2**, e assim por diante. A publicação e a instalação continuam pelo repositório `brunoflma/disserohub`.
+A partir da 1.0.3, o número de uma release do DisseroHub acompanha o número da release oficial **revisada**. Por exemplo, Habblaud 1.0.3 → DisseroHub 1.0.3. Correções próprias usam um quarto número: **1.0.3.1**, **1.0.3.2**, e assim por diante. A publicação e a instalação continuam pelo repositório `lexoperandi/disserohub`.
 
 ## Referência e base técnica
 

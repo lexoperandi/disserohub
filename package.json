@@ -6,9 +6,9 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/brunoflma/disserohub.git"
+    "url": "git+https://github.com/lexoperandi/disserohub.git"
   },
-  "homepage": "https://github.com/brunoflma/disserohub#readme",
+  "homepage": "https://github.com/lexoperandi/disserohub#readme",
   "disserohub": {
     "revision": 12,
     "updateProtocol": 1,

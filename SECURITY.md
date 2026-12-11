@@ -11,7 +11,7 @@ correções de segurança.
 
 Envie o relato de forma privada por um dos canais abaixo:
 
-1. **GitHub Security Advisories (preferencial):** https://github.com/brunoflma/disserohub/security/advisories/new
+1. **GitHub Security Advisories (preferencial):** https://github.com/lexoperandi/disserohub/security/advisories/new
 2. **E-mail:** suporte@lexoperandi.com.br
 
 Inclua, sempre que possível:
