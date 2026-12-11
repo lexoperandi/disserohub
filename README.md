@@ -6,12 +6,12 @@ Este repositório público contém o motor local, as customizações e as melhor
 
 ## Instalação
 
-Requer Node.js 22.12 ou superior. Selecione uma versão na página de [releases do DisseroHub](https://github.com/brunoflma/disserohub/releases).
+Requer Node.js 22.12 ou superior. Selecione uma versão na página de [releases do DisseroHub](https://github.com/lexoperandi/disserohub/releases).
 
 Para uma instalação conduzida por um agente, estão preparados os prompts [sem Docker](docs/onboarding/INSTALAR-SEM-DOCKER.md) e [com Docker](docs/onboarding/INSTALAR-COM-DOCKER.md), com escolha de sistema, preservação de instalações existentes e verificações de serviço, HTTPS e integrações. O [pacote de primeiro uso](docs/onboarding/README.md) mantém a integração com o plugin desativada e a homologação de instalações limpas pendente.
 
 ```powershell
-git clone https://github.com/brunoflma/disserohub.git
+git clone https://github.com/lexoperandi/disserohub.git
 cd disserohub
 git checkout --detach v1.0.3
 npm ci
@@ -47,7 +47,7 @@ Esses personagens são locais e ficam fora da contagem, das contas e do históri
 
 ## Atualizações
 
-Em **Configurações → Sobre**, **Verificar agora** consulta versões e **Atualizar para v…** instala a versão estável mais recente. O instalador está disponível no serviço nativo Windows preparado com o launcher de atualização. A ação exige abrir a página no próprio computador e encerrar os terminais criados pelo Dissero. As consultas e instalações usam exclusivamente `brunoflma/disserohub`.
+Em **Configurações → Sobre**, **Verificar agora** consulta versões e **Atualizar para v…** instala a versão estável mais recente. O instalador está disponível no serviço nativo Windows preparado com o launcher de atualização. A ação exige abrir a página no próprio computador e encerrar os terminais criados pelo Dissero. As consultas e instalações usam exclusivamente `lexoperandi/disserohub`.
 
 Se a cota anônima do GitHub se esgotar e o GitHub CLI já estiver instalado e autenticado localmente, o servidor usa essa sessão existente somente para consultar as releases públicas deste repositório. Nenhum token é incluído no aplicativo ou nas requisições anônimas. O CLI é opcional; sem ele, a verificação aguarda a cota normal voltar.
 

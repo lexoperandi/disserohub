@@ -17,7 +17,7 @@ function setup() {
     if (args.includes('clone')) {
       const root = args.at(-1)!;
       mkdirSync(root);
-      writeFileSync(join(root, 'package.json'), JSON.stringify({ version: '1.0.3', repository: 'brunoflma/disserohub', disserohub: { revision: 4, updateProtocol: 1, dataSchema: 0 } }));
+      writeFileSync(join(root, 'package.json'), JSON.stringify({ version: '1.0.3', repository: 'lexoperandi/disserohub', disserohub: { revision: 4, updateProtocol: 1, dataSchema: 0 } }));
     }
     return args.includes('rev-parse') ? '1'.repeat(40) : '';
   });
@@ -34,7 +34,7 @@ it('builds an isolated official release, activates it and retains installer elig
   expect(selectedRelease(s.plan.dataDir)?.version).toBe('1.0.3.4');
   expect(currentId(s.plan.dataDir)).toBe(s.plan.id);
   expect(s.runtime).toHaveBeenCalledTimes(1);
-  expect(s.run.mock.calls[0][1]).toContain('https://github.com/brunoflma/disserohub.git');
+  expect(s.run.mock.calls[0][1]).toContain('https://github.com/lexoperandi/disserohub.git');
   expect(s.run.mock.calls[0][1]).toContain('v1.0.3.4');
   expect(s.run.mock.calls.filter(([, args]) => args.includes('ci'))).toHaveLength(1);
 });

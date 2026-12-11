@@ -1,7 +1,7 @@
 # Novidades
 
 O que entrou em cada versão do Dissero. Cada versão tem a sua seção aqui, e o texto dela vira as notas da
-[release no GitHub](https://github.com/brunoflma/disserohub/releases) (`npm run release`), que o Dissero abre em
+[release no GitHub](https://github.com/lexoperandi/disserohub/releases) (`npm run release`), que o Dissero abre em
 **Configurações › Sobre › Ver o que mudou**.
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e os números seguem o
@@ -538,7 +538,7 @@ Primeira versão publicada.
   Subagentes chegam, trabalham e entregam ao principal. Mostra as duas contas, com o uso de 5 horas e semanal de
   cada uma (tap de statusline), além de feed de atividade, avisos e modo demonstração. Roda no Node ou no Docker local.
 
-[Não lançado]: https://github.com/brunoflma/disserohub/compare/v1.0.3.11...HEAD
+[Não lançado]: https://github.com/lexoperandi/disserohub/compare/v1.0.3.11...HEAD
 [1.0.3.11]: https://github.com/brunoflma/disserohub/releases/tag/v1.0.3.11
 [1.0.3.10]: https://github.com/brunoflma/disserohub/releases/tag/v1.0.3.10
 [0.5.0]: https://github.com/marmottajr/habblaud/releases/tag/v0.5.0

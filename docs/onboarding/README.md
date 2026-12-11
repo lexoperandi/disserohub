@@ -29,7 +29,7 @@ O histórico de sessões, as permissões e as mensagens são distintos do termin
 
 ## Origem e compatibilidade
 
-Código e releases: [brunoflma/disserohub](https://github.com/brunoflma/disserohub). A seleção de código deve usar uma release estável publicada, com tag e commit registrados. A referência verificada em 15/10/2026 é [v0.11.2](https://github.com/brunoflma/disserohub/releases/tag/v0.11.2), commit `473779b6aa23670aea45b5a24d669f10ec57a0f7`. Essa referência não substitui a seleção de release em uma instalação futura.
+Código e releases: [lexoperandi/disserohub](https://github.com/lexoperandi/disserohub). A seleção de código deve usar uma release estável publicada, com tag e commit registrados. A referência verificada em 15/10/2026 é [v0.11.2](https://github.com/lexoperandi/disserohub/releases/tag/v0.11.2), commit `473779b6aa23670aea45b5a24d669f10ec57a0f7`. Essa referência não substitui a seleção de release em uma instalação futura.
 
 A referência v0.11.2 do aplicativo exige Node.js 22.12+; uma instalação futura deve conferir também os requisitos da release selecionada. Para uma instalação nova que use o proxy HTTPS proposto, o pacote `portless@0.15.8` exige Node.js 24+. A versão do proxy fica registrada no manifesto; atualizá-la exige rever os requisitos e os comandos. Consulte o [pacote oficial](https://www.npmjs.com/package/portless/v/0.15.8) e a [documentação correspondente ao seu commit de publicação](https://github.com/vercel-labs/portless/blob/27598545f08f8055cb3b9fb410f8d250f054f46d/README.md).
 

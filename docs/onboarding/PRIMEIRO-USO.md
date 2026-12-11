@@ -48,7 +48,7 @@ O diagnóstico de capacidade tem resultados próprios, separados desses estados 
 | `coordinatorEnvironment` | Windows nativo, macOS, Linux ou distribuição WSL escolhida |
 | `capacity` | ID da política, horário, medições de capacidade com fontes, resultado e pendências; sem inventário de identidades |
 | `providers` | Identificadores `claude` e/ou `codex`, sem e-mails ou tokens |
-| `repository` | Sempre `brunoflma/disserohub` |
+| `repository` | Sempre `lexoperandi/disserohub` |
 | `releaseTag` e `releaseCommit` | Tag publicada e SHA completo resolvido |
 | `installDir`, `dataLocation`, `httpPort` e `localUrl` | Valores efetivos locais, nunca exemplos com marcadores |
 | `serviceReferences` | Identificação dos novos serviços, proxy e auxiliar aplicáveis |
@@ -78,6 +78,6 @@ Depois dessa homologação, implementar o consumidor do manifesto no plugin medi
 
 ## Base técnica conferida
 
-- [Release v0.11.2](https://github.com/brunoflma/disserohub/releases/tag/v0.11.2), conferida em 15/10/2026.
+- [Release v0.11.2](https://github.com/lexoperandi/disserohub/releases/tag/v0.11.2), conferida em 15/10/2026.
 - Contratos locais: `package.json`, `docker-compose.yml`, `scripts/docker-up.ts`, `scripts/mod-install.ts`, `scripts/codex-install.ts`, `scripts/codex-bridge.ts`, `server/config.ts`, `server/index.ts`, `server/http/tls.ts` e `server/http/app.ts`.
 - [Portless no commit da versão 0.15.8](https://github.com/vercel-labs/portless/blob/27598545f08f8055cb3b9fb410f8d250f054f46d/README.md): proxy, aliases, confiança de certificados e serviços. Metadados de `portless@0.15.8`: Node.js `>=24`. Os requisitos do proxy não alteram o mínimo do aplicativo.

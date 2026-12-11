@@ -56,7 +56,7 @@ function installer(over: Partial<ConstructorParameters<typeof UpdateInstaller>[0
   const launch = vi.fn((_plan: string) => process.pid);
   const network = vi.fn(async () => new Response(JSON.stringify({ tag_name: 'v1.0.3.4', draft: false, prerelease: false })));
   const runtime = vi.fn(async () => ({ supervisorPid: 900, appPid: process.pid }));
-  const manager = new UpdateInstaller({ enabled: true, managed: true, dataDir, rootDir: dataDir, version: '1.0.3.2', repo: 'brunoflma/disserohub', port: 4748, hasSessions: () => false, fetch: network, runtime, launch, ...over });
+  const manager = new UpdateInstaller({ enabled: true, managed: true, dataDir, rootDir: dataDir, version: '1.0.3.2', repo: 'lexoperandi/disserohub', port: 4748, hasSessions: () => false, fetch: network, runtime, launch, ...over });
   return { manager, launch, network, runtime, dataDir };
 }
 describe('installation admission', () => {
@@ -123,7 +123,7 @@ describe('installation admission', () => {
   });
   it('candidate must retain the installer and preserve the data schema', () => {
     const data = fixture();
-    const pkg = { version: '1.0.3', repository: 'brunoflma/disserohub', disserohub: { revision: 4, updateProtocol: 1, dataSchema: 0 } };
+    const pkg = { version: '1.0.3', repository: 'lexoperandi/disserohub', disserohub: { revision: 4, updateProtocol: 1, dataSchema: 0 } };
     writeFileSync(join(data, 'package.json'), JSON.stringify(pkg));
     expect(() => validateCandidate(data, '1.0.3.4', 0)).not.toThrow();
     expect(() => validateCandidate(data, '1.0.3.4', 1)).toThrow();

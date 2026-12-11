@@ -85,7 +85,9 @@ function provider(e: CiEvidence, changed?: 'run' | 'workflow' | 'job'): CiQuery 
 describe('DisseroHub distribution boundary', () => {
   it('keeps package updates on the public visual repository and records the upstream baseline', () => {
     const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
+    const manifest = JSON.parse(readFileSync(new URL('../../docs/onboarding/manifest.json', import.meta.url), 'utf8'));
     expect(parseGithubRepo(pkg.repository)).toBe(DISSERO_REPOSITORY);
+    expect(manifest.distributionRepository).toBe(DISSERO_REPOSITORY);
     expect(pkg.disserohub).toMatchObject({ upstreamRepository: UPSTREAM_REPOSITORY, upstreamVersion: UPSTREAM_BASE_VERSION, upstreamReferenceVersion: UPSTREAM_REFERENCE_VERSION });
     expect(() => assertVersionAlignment(pkg)).not.toThrow();
   });
@@ -123,6 +125,19 @@ describe('DisseroHub distribution boundary', () => {
     expect(assertSuccessfulCi(evidence(), SHA)).toMatchObject({ provider: 'circleci', sha: SHA, runId: RUN, workflowId: WORKFLOW, jobId: JOB });
     for (const sha of [SHA.slice(0, 7), 'different', 'f'.repeat(40)]) expect(() => assertSuccessfulCi(evidence(), sha)).toThrow();
   });
+
+  it('accepts the verified migrated CircleCI identity', () => {
+    expect(CI_POLICY).toMatchObject({
+      organizationId: '538cda86-07f3-40d5-aa57-d1bd46ea0246',
+      projectId: '98985099-5143-4063-9f80-990da9d5f181',
+      projectSlug: 'circleci/BKPr3rSK4ijSxrCjfiAyMf/Kqu7mGEhh57H6mZVykYTZJ',
+      definitionId: '7a2bcb89-702e-4da0-a8d1-9fe5a24c9b9e',
+    });
+    expect(assertSuccessfulCi(evidence(), SHA)).toMatchObject({
+      projectId: '98985099-5143-4063-9f80-990da9d5f181',
+      definitionId: '7a2bcb89-702e-4da0-a8d1-9fe5a24c9b9e',
+    });
+  });
 });
 
 describe('CircleCI release eligibility', () => {
@@ -148,9 +163,12 @@ describe('CircleCI release eligibility', () => {
   });
 
   it.each([
-    ['project', (e: CiEvidence) => { e.project.data.id = 'other'; }],
-    ['organization', (e: CiEvidence) => { e.project.data.references.org.id = 'other'; }],
-    ['definition', (e: CiEvidence) => { e.definition.data.id = 'other'; }],
+    ['old source project', (e: CiEvidence) => { e.project.data.id = '00f1e232-fe64-455d-a441-42f4619ffb4f'; }],
+    ['old source organization', (e: CiEvidence) => { e.project.data.references.org.id = 'f85f07d9-7ed4-4135-a871-b1bcee70304a'; }],
+    ['old pipeline definition', (e: CiEvidence) => { e.definition.data.id = '34c71e1f-260c-4f59-ae03-a8377d27eaeb'; }],
+    ['old project slug', (e: CiEvidence) => { e.pipeline.project_slug = 'circleci/XfrfcZpPtgpA9A6Boq3UsT/17mVhvRWTnQtL5SErAnePg'; }],
+    ['old job project ID', (e: CiEvidence) => { e.job.project.id = '00f1e232-fe64-455d-a441-42f4619ffb4f'; }],
+    ['old job organization ID', (e: CiEvidence) => { e.job.organization.name = 'f85f07d9-7ed4-4135-a871-b1bcee70304a'; }],
     ['config repo', (e: CiEvidence) => { e.definition.data.attributes.config.vcs.repo_id = 'other'; }],
     ['checkout repo', (e: CiEvidence) => { e.definition.data.attributes.checkout.vcs.repo_full_name = 'other/repo'; }],
     ['PR at same SHA', (e: CiEvidence) => { e.run.data.references.event.attributes.type = 'pull_request'; }],
@@ -174,6 +192,16 @@ describe('CircleCI release eligibility', () => {
     const e = evidence();
     change(e);
     expect(() => assertSuccessfulCi(e, SHA)).toThrow();
+  });
+
+  it('requires the v2 job project ID and rejects a conflicting or missing ID', () => {
+    const conflicting = evidence();
+    conflicting.job.project.id = '00f1e232-fe64-455d-a441-42f4619ffb4f';
+    expect(() => assertSuccessfulCi(conflicting, SHA)).toThrow();
+
+    const missing = evidence();
+    delete missing.job.project.id;
+    expect(() => assertSuccessfulCi(missing, SHA)).toThrow();
   });
 
   it('rejects newer pending/failing workflow reruns instead of accepting the old success', () => {

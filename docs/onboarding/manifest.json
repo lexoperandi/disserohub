@@ -3,7 +3,7 @@
   "status": "prepared",
   "integrationEnabled": false,
   "autoExecute": false,
-  "distributionRepository": "brunoflma/disserohub",
+  "distributionRepository": "lexoperandi/disserohub",
   "preparedOn": "2026-10-15",
   "verifiedRelease": {
     "tag": "v0.11.2",
