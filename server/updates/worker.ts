@@ -6,7 +6,7 @@ import { DISSERO_REPOSITORY } from '../../shared/distribution';
 import type { InstallPhase } from '../../shared/update-install';
 import { validateCandidate, type InstallPlan } from './installer';
 import { runtimeCommand } from './runtime';
-import { atomicJson, currentId, decide, decision, JOB_ID, readJson, readTransaction, saveStatus, selectedRelease, transactionDir, updateDir, type ReleaseRef } from './state';
+import { atomicJson, currentId, decide, decision, isReleaseVersion, JOB_ID, readJson, readTransaction, saveStatus, selectedRelease, transactionDir, updateDir, type ReleaseRef } from './state';
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 export function runCommand(exe: string, args: string[], cwd: string): Promise<string> {
@@ -47,7 +47,7 @@ export async function waitReady(plan: InstallPlan, root: string, until: number):
   throw new Error('Readiness timeout');
 }
 export async function performInstall(plan: InstallPlan, services: WorkerServices = { run: runCommand, runtime: runtimeCommand, ready: waitReady }): Promise<void> {
-  if (!JOB_ID.test(plan.id) || !/^\d+\.\d+\.\d+\.\d+$/.test(plan.version) || !Number.isInteger(plan.port) || plan.port < 1 || plan.port > 65535) throw new Error('Invalid install plan');
+  if (!JOB_ID.test(plan.id) || !isReleaseVersion(plan.version) || !Number.isInteger(plan.port) || plan.port < 1 || plan.port > 65535) throw new Error('Invalid install plan');
   const lock = join(updateDir(plan.dataDir), 'install.lock');
   const owns = () => readJson<{ id: string }>(lock)?.id === plan.id;
   if (!owns()) return;

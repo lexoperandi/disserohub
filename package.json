@@ -10,7 +10,7 @@
   },
   "homepage": "https://github.com/lexoperandi/disserohub#readme",
   "disserohub": {
-    "revision": 0,
+    "revision": 1,
     "updateProtocol": 1,
     "dataSchema": 0,
     "upstreamRepository": "marmottajr/habblaud",

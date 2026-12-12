@@ -8,7 +8,7 @@ import { installBusy, type UpdateInstallStatus } from '../../shared/update-insta
 import { compareVersions, parseGithubRepo } from './checker';
 import { createGithubReleaseFetch } from './github';
 import { runtimeCommand } from './runtime';
-import { atomicJson, currentId, decide, decision, publicStatus, readJson, readTransaction, saveStatus, updateDir } from './state';
+import { atomicJson, currentId, decide, decision, isReleaseVersion, publicStatus, readJson, readTransaction, saveStatus, updateDir } from './state';
 
 export interface InstallPlan { id: string; dataDir: string; version: string; previousVersion: string; port: number; schema: number }
 interface Lease { id: string; owner: number; worker?: number }
@@ -92,7 +92,7 @@ export class UpdateInstaller {
   async start(expected: unknown): Promise<UpdateInstallStatus> {
     if (!this.supported) throw new InstallError(409, this.status().reason!);
     if (this.busy) throw new InstallError(409, 'Já existe uma atualização em andamento.');
-    if (typeof expected !== 'string' || !/^\d+\.\d+\.\d+\.\d+$/.test(expected)) throw new InstallError(400, 'Versão inválida.');
+    if (!isReleaseVersion(expected)) throw new InstallError(400, 'Versão inválida.');
     // Set admission gate before the first await, then check pending takeovers as well as PTYs.
     this.starting = true;
     const id = randomBytes(16).toString('hex');

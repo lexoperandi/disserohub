@@ -5,6 +5,9 @@ import type { UpdateInstallStatus } from '../../shared/update-install';
 
 export const PROTOCOL = 1;
 export const JOB_ID = /^[a-f0-9]{32}$/;
+export function isReleaseVersion(version: unknown): version is string {
+  return typeof version === 'string' && /^\d{1,6}(?:\.\d{1,6}){2,3}$/.test(version);
+}
 export const RELEASE_DIR = /^v\d+\.\d+\.\d+(?:\.\d+)?-[a-f0-9]{12}-[a-f0-9]{8}$/;
 export interface ReleaseRef { dir: string; version: string; sha: string }
 export interface Transaction { protocol: 1; target: ReleaseRef; previous: ReleaseRef | null; deadline: number }
@@ -54,7 +57,7 @@ export function readTransaction(dataDir: string, id: string): Transaction {
   return tx;
 }
 export function validRef(ref: ReleaseRef): boolean {
-  return !!ref && typeof ref.dir === 'string' && RELEASE_DIR.test(ref.dir) && /^\d+\.\d+\.\d+(?:\.\d+)?$/.test(ref.version) && /^[a-f0-9]{40}$/.test(ref.sha);
+  return !!ref && typeof ref.dir === 'string' && RELEASE_DIR.test(ref.dir) && isReleaseVersion(ref.version) && /^[a-f0-9]{40}$/.test(ref.sha);
 }
 export function releasePath(dataDir: string, ref: ReleaseRef): string {
   if (!validRef(ref)) throw new Error('Invalid release reference');
