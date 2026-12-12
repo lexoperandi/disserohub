@@ -39,6 +39,9 @@ jobs:
       - checkout
       - clear_checkout_credentials
       - run:
+          name: Conferir domínios de publicação
+          command: node .dominios/verificar.mjs
+      - run:
           name: Install dependencies
           command: npm ci
       - run:
