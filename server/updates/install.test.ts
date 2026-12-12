@@ -113,6 +113,18 @@ describe('installation admission', () => {
     expect(plan.version).toBe('1.0.3.4');
     expect(plan.previousVersion).toBe('1.0.3.2');
   });
+  it('accepts an official three-part release after a four-part revision', async () => {
+    const s = installer();
+    s.network.mockResolvedValueOnce(new Response(JSON.stringify({ tag_name: 'v1.0.8', draft: false, prerelease: false })));
+    await expect(s.manager.start('1.0.8')).resolves.toMatchObject({ target: '1.0.8', phase: 'preparing' });
+    expect(JSON.parse(readFileSync(s.launch.mock.calls[0][0], 'utf8')).version).toBe('1.0.8');
+  });
+  it.each(['1.0', '1.0.8.1.2', 'v1.0.8', '1.0.8-rc', '1.0.8 ', '1.0.1234567', '1/0/8'])('rejects invalid version %s before contacting the service', async (version) => {
+    const s = installer();
+    await expect(s.manager.start(version)).rejects.toThrow('inválida');
+    expect(s.runtime).not.toHaveBeenCalled();
+    expect(s.network).not.toHaveBeenCalled();
+  });
   it('rejects changed releases, arbitrary commands and unmanaged instances', async () => {
     const s = installer();
     await expect(s.manager.start('1.0.3.5')).rejects.toThrow('mudou');

@@ -6,8 +6,8 @@ A partir da 1.0.3, o número de uma release do DisseroHub acompanha o número da
 
 | Identificação | Onde fica | Significado nesta versão |
 | --- | --- | --- |
-| Versão pública do DisseroHub | `distributionVersion(package.json)` | 1.0.8 |
-| Revisão própria | `disserohub.revision` | 0 |
+| Versão pública do DisseroHub | `distributionVersion(package.json)` | 1.0.8.1 |
+| Revisão própria | `disserohub.revision` | 1 |
 | Base compatível com npm/plugins | `package.json.version` e manifests locais | 1.0.8 |
 | Referência oficial revisada | `disserohub.upstreamReferenceVersion` e `UPSTREAM_REFERENCE_VERSION` | Habblaud 1.0.8 foi comparado e classificado |
 | Base técnica integrada | `disserohub.upstreamVersion` e `UPSTREAM_BASE_VERSION` | Habblaud 0.11.0, com backports e customizações registrados |
@@ -17,6 +17,8 @@ A referência revisada não declara uma mesclagem integral do motor. A base téc
 O quarto número identifica somente correções do DisseroHub. Tags, releases, `/api/health` e a interface usam a versão pública. Os manifests npm/plugins preservam três números por compatibilidade com suas ferramentas. Cada nova referência oficial começa com revisão zero e é mais recente que as revisões próprias da referência anterior. Nunca reutilizar ou mover uma tag já publicada.
 
 O verificador passa a aceitar quatro números na 1.0.3.1. A migração de instalações antigas para essa primeira revisão requer o procedimento administrado/manual; o verificador antigo não identifica a tag de quatro números. A partir dela, as revisões seguintes são reconhecidas normalmente.
+
+A partir da 1.0.8.1, o instalador nativo aceita tanto uma versão de referência com três números quanto uma revisão com quatro. Instalações que ainda apontam para o antigo proprietário do repositório precisam de migração administrada para o canal `lexoperandi/disserohub`. O instalador recusa redirecionamentos ao validar a release.
 
 ## Procedimento por release oficial
 

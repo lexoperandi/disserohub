@@ -10,6 +10,11 @@ do meio (0.**3**.0).
 
 ## [Não lançado]
 
+## [1.0.8.1] - 2026-12-12
+
+- O instalador nativo agora aceita versões oficiais com três números e revisões do DisseroHub com quatro. A instalação continua restrita à última versão estável publicada em `lexoperandi/disserohub`.
+- Esta revisão inclui as [melhorias da 1.0.8](https://github.com/lexoperandi/disserohub/releases/tag/v1.0.8). Instalações que consultam o endereço antigo do repositório precisam de migração administrada para voltar a receber atualizações.
+
 ## [1.0.8] - 2026-12-12
 
 - Marque sessões com uma estrela no Histórico ou nos detalhes de agentes e salas. As favoritas ficam no alto da lista enquanto a sessão estiver no histórico recente.
