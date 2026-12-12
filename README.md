@@ -39,6 +39,12 @@ O histórico começa quando o recurso é ativado, conserva até 93 dias e indica
 
 O início de sessões exige uma instalação local com `HABBLAUD_PTY=1`, terminal e mensagens habilitados, Claude Code disponível e acesso permitido no próprio computador. A interface informa quando essa capacidade está desligada. O botão de retirar projeto remove somente seu cadastro; os arquivos e as sessões em andamento permanecem no computador.
 
+## Sessões favoritas
+
+Com o Histórico disponível, use a estrela ao lado da sessão ou nos detalhes do agente ou da sala. A seção **Favoritas** aparece no topo do Histórico e acompanha a busca. O navegador mantém até 100 pares de identificadores de conta e sessão. Os títulos e caminhos vêm da lista autorizada dos últimos sete dias. Quando a sessão sai dessa lista, a estrela não prolonga o acesso à conversa.
+
+A mesma conversa reaberta em outro processo recupera a aparência guardada no computador. Se o escritório estiver vazio, o botão **×** fecha o aviso até que uma sala ou um agente apareça e o escritório volte a ficar vazio.
+
 ## Vida no escritório
 
 Durante o expediente, a recepcionista permanece na recepção. Os demais personagens variam os destinos e ficam mais tempo em cada atividade. Visitantes podem ser substituídos depois de saírem e cumprirem um intervalo de retorno. A equipe de apoio também pode visitar espaços livres próximos de agentes trabalhando nas salas.

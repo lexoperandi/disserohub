@@ -10,6 +10,17 @@ do meio (0.**3**.0).
 
 ## [Não lançado]
 
+## [1.0.8] - 2026-12-12
+
+- Marque sessões com uma estrela no Histórico ou nos detalhes de agentes e salas. As favoritas ficam no alto da lista enquanto a sessão estiver no histórico recente.
+- Feche o aviso de escritório vazio com o botão ×. Ele reaparece quando o escritório volta a ficar vazio.
+- Uma conversa reaberta recupera a aparência do personagem. O papel do subagente do Codex é atualizado quando chega o registro da sessão.
+- Servidores de desenvolvimento em segundo plano continuam visíveis sem deixar o agente esperando. Os caches de ilustrações e arquivos de entrega reaproveitam melhor as entradas.
+- Textos de atividade, tarefas, mensagens e resumos de aprovação passam pelo mascaramento de dados sensíveis antes de serem encurtados.
+- O instalador do Codex trata caminhos do Windows e preserva a posição dos hooks de outros aplicativos. O hook passa a conferir uma prova local antes de aceitar decisões do escritório. Em Docker, gere novamente as montagens com `npm run docker:up` ao atualizar.
+- O servidor verifica a porta e a origem das requisições de alteração. Uma lista ilegível de sessões remotas encerradas exige novo login. Uma falha ao avisar sobre uma versão nova deixa a consulta funcionar.
+- Integração seletiva das versões 1.0.4 a 1.0.8 do Habblaud. A base técnica permanece em 0.11.0 e o canal de atualização continua em `lexoperandi/disserohub`.
+
 ## [1.0.3.12] - 2026-11-18
 
 - Guias de instalação nativa e Docker aceitam as revisões públicas de quatro números e conferem a tag pela versão pública, preservando a versão npm de três números.

@@ -3,7 +3,8 @@
 //   npm run dev    -> tsx server/index.ts --dev (Vite em middleware mode, HMR no mesmo servidor)
 //   npm start      -> node dist/server/index.js (serve dist/client)
 import http from 'node:http';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
+import { HOOK_KEY_FILE, loadHookKey } from './codex/key';
 import { codexDirsRefused, isDefaultDir } from './accounts/detect';
 import { AccountsService } from './accounts/service';
 import { isTruthy, loadConfig, messagesOffReason, terminalOffReason } from './config';
@@ -132,6 +133,23 @@ if (codex) agents.add(codex);
 // Eventos dos hooks do Codex (POST /api/codex/events, mod/habblaud-codex/hook.mjs): vão para a fonte do Codex ao vivo
 // (CodexLive); sem ela (nenhuma pasta do Codex ou HABBLAUD_CODEX=0) a rota responde {ok: false}.
 const codexLive: CodexLive | undefined = codex;
+// Chave local do hook do Codex (codex/key.ts), só com o Codex no escritório: a prova das chamadas do hook que não vêm
+// pelo loopback (no Docker, todas). Fora do Docker, ~/.habblaud/codex-hook.key (a pasta do codex-hook.json que o hook lê),
+// criada se faltar, depois da migração do ~/.codetown lá em cima; no Docker, só lida do arquivo que o docker:up monta
+// (HABBLAUD_CODEX_HOOK_KEY, terminado em codex-hook.key).
+function loadCodexHookKey(): Buffer | undefined {
+  if (!config.inDocker) return loadHookKey(join(config.home, '.habblaud'), { create: true });
+  const file = process.env.HABBLAUD_CODEX_HOOK_KEY?.trim();
+  return file && basename(file) === HOOK_KEY_FILE ? loadHookKey(dirname(file)) : undefined;
+}
+const codexHookKey = codex ? loadCodexHookKey() : undefined;
+if (codex && !codexHookKey) {
+  log.warn(
+    config.inDocker
+      ? tr('Codex: sem a chave do hook (HABBLAUD_CODEX_HOOK_KEY); os eventos do hook do Codex vão ser recusados no container. Rode o npm run docker:up de novo.')
+      : tr('Codex: não consegui ler nem criar {0} (precisa ter 32 bytes; apague para recriar); as chamadas do hook do Codex só valem pelo loopback.', [join(config.home, '.habblaud', HOOK_KEY_FILE)]),
+  );
+}
 late.office = office;
 for (const project of projects?.entries() ?? []) office.registerProject(project.path, project.createdAt);
 const projectTasks = config.terminal && !config.inDocker ? new ProjectTaskStore(join(config.dataDir, 'project-tasks.json')) : undefined;
@@ -361,6 +379,7 @@ const api = createApiHandler({
     return recentFolders(history ? await history.list().catch(() => []) : [], rooms);
   },
   codexLive,
+  codexHookKey,
   stats,
   wellbeing: wellbeing ? createWellbeingRoutes(wellbeing) : undefined,
   updates,
@@ -397,7 +416,7 @@ if (config.dev) {
 }
 
 // Host/Origin/Content-Type: barra DNS rebinding e CSRF antes de qualquer rota (inclusive o Vite).
-const guard = createRequestGuard({ allowedHosts: config.allowedHosts });
+const guard = createRequestGuard({ allowedHosts: config.allowedHosts, looseLoopbackOrigin: config.dev });
 
 const handleRequest: http.RequestListener = (req, res) => {
   const url = parseUrl(req);

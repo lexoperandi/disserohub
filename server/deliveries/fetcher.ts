@@ -126,12 +126,22 @@ export class FileFetcher {
 
   private remember(path: string, data: Buffer): void {
     if (data.length > CACHE_MAX_BYTES / 4) return;
+    // Reinserir uma chave que já estava no cache primeiro remove a entrada antiga:
+    // o `set` sozinho trocaria o valor e os bytes dela ficariam contados duas vezes.
+    this.forget(path);
     this.cache.set(path, data);
     this.cacheBytes += data.length;
-    for (const [k, v] of this.cache) {
+    for (const k of this.cache.keys()) {
       if (this.cacheBytes <= CACHE_MAX_BYTES) break;
-      this.cache.delete(k);
-      this.cacheBytes -= v.length;
+      this.forget(k);
     }
+  }
+
+  /** Remove a entrada (se houver) e devolve os bytes dela ao total. */
+  private forget(path: string): void {
+    const old = this.cache.get(path);
+    if (!old) return;
+    this.cache.delete(path);
+    this.cacheBytes -= old.length;
   }
 }

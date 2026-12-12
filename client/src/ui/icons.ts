@@ -308,8 +308,11 @@ export function lineIcon(paths: string): string {
   return `<svg class="ui-px-icon ui-line-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
 }
 const path = (d: string) => lineIcon(`<path d="${d}"/>`);
+const starPath = 'M12 2.5l3 6.1 6.7 1-4.85 4.7 1.15 6.7-6-3.15L6 21l1.15-6.7L2.3 9.6l6.7-1z';
 export const ICONS = {
   ...PIXEL_ICONS,
+  star: path(starPath),
+  starFilled: lineIcon('<path fill="currentColor" d="' + starPath + '"/>'),
   overview: path('M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M8 8h8v8H8z'),
   zoomIn: path('M12 5v14M5 12h14'),
   zoomOut: path('M5 12h14'),

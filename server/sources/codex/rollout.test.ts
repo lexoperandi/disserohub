@@ -27,6 +27,20 @@ const texts = (results: CodexLineResult[]) => results.flatMap((r) => r.activitie
 const ids = (results: CodexLineResult[]) => results.flatMap((r) => r.activities.map((a) => a.activity.id));
 
 describe('rollout do Codex: paginated', () => {
+  it('oculta o segredo inteiro antes dos cortes do título, do plano e da mensagem do subagente', () => {
+    const token = 'ghp_' + 'A'.repeat(36);
+    const at = Date.parse('2026-10-09T12:00:00Z');
+    const { state, results } = feed([
+      R.meta(T, { at }),
+      R.user(T, 'turn1', 'u1', ' '.repeat(990) + token, at + 1),
+      R.functionCall('plan', 'update_plan', { plan: [{ step: ' '.repeat(470) + token, status: 'pending' }] }),
+      R.functionCall('child', 'spawn_agent', { message: 'Revisar o pedido em andamento ' + token }),
+    ]);
+    expect(state.title).toBe('gh*_***');
+    expect(state.tasks[0]?.title).toBe('gh*_***');
+    expect(JSON.stringify(results.flatMap(r => r.activities))).not.toContain('ghp_A');
+  });
+
   it('conversa sai dos item_completed; contexto injetado (response_item message) fica de fora', () => {
     const at = Date.parse('2026-10-09T12:00:00Z');
     const { state, results } = feed([

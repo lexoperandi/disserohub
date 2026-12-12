@@ -104,7 +104,14 @@ const server = http.createServer((req, res) => {
     req.on('close', () => streams.delete(res)); return;
   }
   if (url.pathname === '/api/deliveries') { reads++; return json(res, scenario === 'delivery-error' ? { error: 'Fixture error' } : { deliveries: [delivery] }, scenario === 'delivery-error' ? 503 : 200); }
-  if (url.pathname === '/api/sessions/recent') return json(res, { sessions: [] });
+  if (url.pathname === '/api/sessions/recent') {
+    const sessions = scenario === 'history' ? snapshot().agents.map((a, index) => ({
+      account: a.account, sessionId: a.sessionId, provider: a.provider, agentId: a.id, open: true,
+      projectDir: 'projeto-ficticio', project: '/projeto-ficticio', size: 150, lastAt: now - index * 60_000,
+      title: index ? 'Conferir prazos' : 'Revisar parecer',
+    })) : [];
+    return json(res, { sessions });
+  }
   if (url.pathname === '/api/permissions/direct-1') return json(res, snapshot().agents[0]?.permission ?? {});
   if (url.pathname.startsWith('/api/agents/')) {
     const a = snapshot().agents.find(a => a.id === decodeURIComponent(url.pathname.slice('/api/agents/'.length)));

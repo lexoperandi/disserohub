@@ -3,7 +3,7 @@ export const DISSERO_REPOSITORY = 'lexoperandi/disserohub';
 export const UPSTREAM_REPOSITORY = 'marmottajr/habblaud';
 export const UPSTREAM_BASE_VERSION = '0.11.0';
 /** Official release reviewed for this distribution number; it is not a claim of a full engine merge. */
-export const UPSTREAM_REFERENCE_VERSION = '1.0.3';
+export const UPSTREAM_REFERENCE_VERSION = '1.0.8';
 
 /** Public revisions use x.y.z.n; package/plugin versions retain their npm-compatible base. */
 export function distributionVersion(pkg: { version: string; disserohub?: { revision?: number } }): string {
