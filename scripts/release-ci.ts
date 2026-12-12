@@ -11,7 +11,7 @@ export const CI_POLICY = {
   job: 'verify',
   configPath: '.circleci/config.yml',
   // Reviewed native verify contract: install, typecheck, onboarding, tests and build.
-  configSha256: '2f717f3ac553ab7c51ea4aae5db7fb54cafbdd291fb09acf08b0a768d9d8f68e',
+  configSha256: '49d48441e08d2056c7b7435f3c96500507e9eeced6007e8cfb6c1533e93b1f30',
 } as const;
 
 type Obj = Record<string, any>;
