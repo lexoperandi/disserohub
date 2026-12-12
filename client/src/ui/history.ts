@@ -8,6 +8,7 @@ import { access } from '../net/access';
 import type { RecentSession } from '../../../shared/types';
 import type { UiComponent, UiContext } from './context';
 import { h, iconButton, setAttr, setHidden, setText, setTitle } from './dom';
+import { favorites, sessionKey, splitFavorites } from './favorites';
 import { calendarDayDiff, formatClock, formatDateTime, normalizeSearch, plural, shortPath } from './format';
 import { ICONS } from './icons';
 import { isCodex } from './provider';
@@ -138,6 +139,11 @@ export class HistoryPopover implements UiComponent {
     private ctx: UiContext,
     private terminal: Pick<TerminalControl, 'openSession'>,
   ) {
+    // Estrela marcada aqui, na gaveta ou em outra aba: refaz a lista se estiver aberta.
+    favorites.subscribe(() => {
+      if (this.isOpen) this.renderList();
+      ctx.invalidate();
+    });
     this.button = iconButton(ICONS.clock, tr('Histórico de sessões'), () => this.toggle(), 'ui-hist-btn');
     setAttr(this.button, 'aria-haspopup', 'dialog');
     setAttr(this.button, 'aria-expanded', 'false');
@@ -209,6 +215,10 @@ export class HistoryPopover implements UiComponent {
     return !!this.ctx.store.snapshot?.meta.terminal && access().terminal && !this.ctx.store.mock;
   }
 
+  private get canFavorite(): boolean {
+    return this.available && !this.ctx.store.snapshot?.meta.demo && !this.ctx.store.replaying;
+  }
+
   toggle(): void {
     if (this.isOpen) return this.hide();
     if (!this.available) {
@@ -277,40 +287,67 @@ export class HistoryPopover implements UiComponent {
 
   private renderList(): void {
     const now = this.ctx.now();
-    const shown = filterSessions(this.sessions, this.query, (id) => this.accountLabel(id));
-    const days = groupSessionsByDay(shown, now);
+    const split = splitFavorites(this.canFavorite ? favorites.all() : [], this.sessions);
+    const accountLabel = (id: string) => this.accountLabel(id);
+    const shownFavs = filterSessions(split.favorites, this.query, accountLabel);
+    const shownRest = filterSessions(split.rest, this.query, accountLabel);
+    const total = this.sessions.length;
+    const shownCount = shownFavs.length + shownRest.length;
+    const days = groupSessionsByDay(shownRest, now);
     const q = this.query.trim();
     const loading = this.state === 'loading' || this.state === 'idle';
     let stateText = '';
     if (this.state === 'error') stateText = this.error || tr('Não foi possível carregar o histórico.');
     else if (loading) stateText = tr('Carregando as sessões…');
-    else if (!this.sessions.length) stateText = tr('Nenhuma sessão nos últimos 7 dias.');
-    else if (!shown.length) stateText = tr('Nenhuma sessão encontrada para “{0}”.', [q]);
+    else if (!total) stateText = tr('Nenhuma sessão nos últimos 7 dias.');
+    else if (!shownCount) stateText = tr('Nenhuma sessão encontrada para “{0}”.', [q]);
     setText(this.stateText, stateText);
     setHidden(this.stateEl, !stateText);
     setHidden(this.retryBtn, this.state !== 'error');
-    setText(
-      this.footEl,
-      this.sessions.length ? (q ? `${shown.length} de ${plural(this.sessions.length, tr('sessão'), tr('sessões'))}` : plural(this.sessions.length, tr('sessão'), tr('sessões'))) : '',
-    );
-    setHidden(this.footEl, !this.sessions.length);
+    setText(this.footEl, total ? (q ? `${shownCount} de ${plural(total, tr('sessão'), tr('sessões'))}` : plural(total, tr('sessão'), tr('sessões'))) : '');
+    setHidden(this.footEl, !total);
 
     // Refaz o DOM só quando o conteúdo muda (a lista é pequena: no máximo ~150 sessões).
-    const sig = JSON.stringify([days.map((d) => [d.key, d.label]), shown.map((s) => [s.account, s.sessionId, s.title, s.lastAt, s.open, s.agentId && !!this.ctx.agent(s.agentId)])]);
+    const sig = JSON.stringify([this.canFavorite, shownFavs.length, days.map((d) => [d.key, d.label]), [...shownFavs, ...shownRest].map((s) => [s.account, s.sessionId, s.title, s.lastAt, s.open, s.agentId && !!this.ctx.agent(s.agentId)])]);
     if (sig === this.drawn) return;
-    const focusedKey = (document.activeElement as HTMLElement | null)?.dataset?.session;
+    const active = document.activeElement as HTMLElement | null;
+    const focusedKey = active?.dataset?.session;
+    const focusedStar = active?.dataset?.fav;
     this.drawn = sig;
     const frag = document.createDocumentFragment();
+    if (shownFavs.length) {
+      const group = h('section', { class: 'ui-hist__day ui-hist__favs', attrs: { 'aria-label': tr('Favoritas') } }, h('h3', { class: 'ui-hist__day-label', text: tr('Favoritas') }));
+      for (const s of shownFavs) group.append(this.row(s, now, true));
+      frag.append(group);
+    }
     for (const day of days) {
       const group = h('section', { class: 'ui-hist__day', attrs: { 'aria-label': day.label } }, h('h3', { class: 'ui-hist__day-label', text: day.label }));
-      for (const s of day.sessions) group.append(this.item(s, now));
+      for (const s of day.sessions) group.append(this.row(s, now));
       frag.append(group);
     }
     this.listEl.replaceChildren(frag);
+    if (focusedStar) {
+      const stars = this.listEl.querySelectorAll<HTMLButtonElement>('.ui-hist__fav');
+      [...stars].find((b) => b.dataset.fav === focusedStar)?.focus();
+    }
     if (focusedKey) this.items().find((b) => b.dataset.session === focusedKey)?.focus();
   }
 
-  private item(s: RecentSession, now: number): HTMLButtonElement {
+  /** A linha da sessão: o item e a estrela de favoritar. */
+  private row(s: RecentSession, now: number, fav = false): HTMLElement {
+    const btn = this.item(s, now, fav);
+    if (!this.canFavorite) return btn;
+    const key = sessionKey(s);
+    const star = iconButton(fav ? ICONS.starFilled : ICONS.star, fav ? tr('Tirar dos favoritos') : tr('Favoritar sessão'), () => {
+      favorites.toggle(s);
+    }, `ui-hist__fav${fav ? ' is-on' : ''}`);
+    star.dataset.fav = key;
+    setAttr(star, 'aria-label', (fav ? tr('Tirar dos favoritos') : tr('Favoritar sessão')) + ' · ' + (s.title?.trim() || tr('Sessão sem título')));
+    setAttr(star, 'aria-pressed', String(fav));
+    return h('div', { class: 'ui-hist__row' }, btn, star);
+  }
+
+  private item(s: RecentSession, now: number, fav = false): HTMLButtonElement {
     const account = this.ctx.account(s.account);
     const chip = createAccountChip('sm');
     updateAccountChip(chip, account, s.account, s.provider);
@@ -323,11 +360,11 @@ export class HistoryPopover implements UiComponent {
       { class: 'ui-hist__meta' },
       codex ? h('span', { class: 'ui-prov ui-prov--xs', text: 'Codex' }) : null,
       h('span', { class: 'ui-hist__project', text: project }),
-      h('span', { class: 'ui-hist__time', text: formatClock(s.lastAt, false) }),
+      h('span', { class: 'ui-hist__time', text: fav && calendarDayDiff(s.lastAt, now) !== 0 ? `${dayLabel(s.lastAt, now)}, ${formatClock(s.lastAt, false)}` : formatClock(s.lastAt, false) }),
     );
     if (live) meta.append(h('span', { class: 'ui-hist__live', text: tr('aberta') }));
     const btn = h('button', { class: `ui-hist__item${live ? ' is-live' : ''}`, type: 'button' }, chip, h('span', { class: 'ui-hist__text' }, h('span', { class: 'ui-hist__title', text: title }), meta));
-    btn.dataset.session = `${s.account}:${s.sessionId}`;
+    btn.dataset.session = sessionKey(s);
     const when = s.firstAt !== undefined && calendarDayDiff(s.firstAt, s.lastAt) !== 0 ? `${formatDateTime(s.firstAt)} → ${formatDateTime(s.lastAt)}` : s.firstAt !== undefined ? `${formatDateTime(s.firstAt)} → ${formatClock(s.lastAt, false)}` : formatDateTime(s.lastAt);
     setTitle(
       btn,

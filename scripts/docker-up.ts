@@ -36,6 +36,7 @@ import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { AccountInfo, SourceInfo } from '../shared/types';
 import { codexDirsRefused, detectAccounts, discoverClaudeDirs, type DetectedAccount } from '../server/accounts/detect';
+import { HOOK_KEY_FILE, loadHookKey } from '../server/codex/key';
 import { detectCodexAccounts, discoverCodexDirs } from '../server/sources/codex/accounts';
 import { describeStateMigration, LEGACY_NAME, legacyEnvWarning, migrateLegacyStateDir } from '../server/legacy';
 import { makeClaudeRunner, MIN_CLAUDE_VERSION, readPackageVersion, updateInstalledMods, type ModUpdateResult } from './mod-install';
@@ -53,6 +54,7 @@ const ENV_FILE = join(ROOT, '.env');
 const USAGE_DIR = process.env.HABBLAUD_USAGE_DIR?.trim() ? resolve(process.env.HABBLAUD_USAGE_DIR.trim()) : join(STATE_DIR, 'usage');
 /** Onde essa pasta aparece no container. */
 const CONTAINER_USAGE_DIR = '/usage';
+const CONTAINER_HOOK_KEY = posix.join('/keys', HOOK_KEY_FILE);
 /** Onde o container lê o certificado do acesso remoto (server/http/remote.ts). */
 const CONTAINER_REMOTE_TLS_DIR = '/remote-tls';
 const SERVICE = 'habblaud';
@@ -137,6 +139,33 @@ export function hostPort(env: NodeJS.ProcessEnv): number {
 // ---------------------------------------------------------------------------------------------
 // Plano de montagens e override do Compose (funções puras, sem efeitos colaterais)
 // ---------------------------------------------------------------------------------------------
+
+export const CONTAINER_UID = 1000;
+
+/**
+ * A chave do hook precisa ser lida pelo grupo (modo 0640, com group_add do grupo dela no container)? Só no Docker Engine
+ * em Linux: lá o arquivo montado mantém o dono do host, e com outro uid o `node` (CONTAINER_UID) não lê uma chave 0600.
+ * No Docker Desktop, o compartilhamento de arquivos cuida do dono. O grupo ainda precisa ser privado (isPrivateGroup).
+ */
+export function keyNeedsGroup(platform: NodeJS.Platform, hostUid: number | undefined, dockerDesktop: boolean): boolean {
+  return platform === 'linux' && !dockerDesktop && hostUid !== undefined && hostUid !== CONTAINER_UID;
+}
+
+/**
+ * O grupo `gid` é só do usuário `uid` (grupo privado), pelos textos de /etc/group e /etc/passwd? Nenhum outro membro
+ * listado e nenhum outro usuário com ele como grupo primário. Só assim a chave do hook pode ficar 0640. Grupo ou usuário
+ * fora dos arquivos (LDAP, arquivo ilegível): na dúvida, não.
+ */
+export function isPrivateGroup(gid: number, uid: number, groupDb: string, passwdDb: string): boolean {
+  const rows = (db: string) => db.split(/\r?\n/).map((l) => l.split(':'));
+  const users = rows(passwdDb).filter((f) => f.length >= 4);
+  const me = users.find((f) => Number(f[2]) === uid)?.[0];
+  const group = rows(groupDb).find((f) => f.length >= 3 && Number(f[2]) === gid);
+  if (!me || !group) return false;
+  const members = (group[3] ?? '').split(',').filter(Boolean);
+  if (members.some((m) => m !== me)) return false;
+  return !users.some((f) => Number(f[3]) === gid && Number(f[2]) !== uid);
+}
 
 export interface BindMount {
   /** Caminho real no host (symlinks resolvidos: o Docker Desktop não os segue). */
@@ -234,9 +263,9 @@ export function codexAccountsPayload(mounts: AccountMount[]): AccountPayload[] {
   });
 }
 
-/** HABBLAUD_CODEX desligado (0, false, off, no) no ambiente de quem roda o docker:up. */
-export function codexDisabled(env: NodeJS.ProcessEnv): boolean {
-  const v = env.HABBLAUD_CODEX?.trim();
+/** HABBLAUD_CODEX desligado (0, false, off, no) no ambiente ou no .env do Compose. */
+export function codexDisabled(env: NodeJS.ProcessEnv, envFile = ''): boolean {
+  const v = (env.HABBLAUD_CODEX ?? readEnvValue(envFile, 'HABBLAUD_CODEX'))?.trim();
   return !!v && !/^(1|true|yes|sim|on)$/i.test(v);
 }
 
@@ -302,7 +331,7 @@ export function hostTimeZone(env: NodeJS.ProcessEnv = process.env): string | und
 /**
  * `usageDir`: pasta do host com o uso capturado pelo tap de statusline (já existente; caminho real),
  * montada somente leitura em /usage. `timeZone`: fuso do host, repassado como TZ. `codex`: montagens das contas do
- * Codex (planCodexMounts).
+ * Codex (planCodexMounts). A chave do hook entra como arquivo separado, somente leitura.
  */
 export function renderOverride(
   mounts: AccountMount[],
@@ -312,12 +341,15 @@ export function renderOverride(
   codex: AccountMount[] = [],
   remoteTlsDir?: string,
   extraPorts: string[] = [],
+  hookKey?: string,
+  hookKeyGid?: number,
 ): string {
   const env: Array<[string, string]> = [
     ['HABBLAUD_CLAUDE_DIRS', mounts.map((m) => m.mountDir).join(',')],
     ['HABBLAUD_ACCOUNTS', JSON.stringify([...accountsPayload(mounts), ...codexAccountsPayload(codex)])],
   ];
   if (codex.length) env.push(['HABBLAUD_CODEX_DIRS', codex.map((m) => m.mountDir).join(',')]);
+  if (hookKey) env.push(['HABBLAUD_CODEX_HOOK_KEY', CONTAINER_HOOK_KEY]);
   if (usageDir) env.push(['HABBLAUD_USAGE_DIR', CONTAINER_USAGE_DIR]);
   if (timeZone) env.push(['TZ', timeZone]);
   const lines = [
@@ -330,9 +362,11 @@ export function renderOverride(
     '    environment:',
     ...env.map(([k, v]) => `      ${k}: ${yamlString(v)}`),
   ];
+  if (hookKey && hookKeyGid !== undefined) lines.push('    group_add:', `      - ${yamlString(String(hookKeyGid))}`);
   // O Compose junta estas portas às do docker-compose.yml.
   if (extraPorts.length) lines.push('    ports:', ...extraPorts.map((p) => `      - ${yamlString(p)}`));
   const binds = [...mounts, ...codex].flatMap((m) => m.binds);
+  if (hookKey) binds.push({ source: hookKey, target: CONTAINER_HOOK_KEY });
   if (usageDir) binds.push({ source: usageDir, target: CONTAINER_USAGE_DIR });
   // Acesso remoto: SÓ a pasta do certificado do servidor (a chave da CA fica no host).
   if (remoteTlsDir) binds.push({ source: remoteTlsDir, target: CONTAINER_REMOTE_TLS_DIR });
@@ -446,14 +480,17 @@ export function envFileKeys(text: string): string[] {
 // Estado no host (~/.habblaud)
 // ---------------------------------------------------------------------------------------------
 
+function readEnvFile(): string {
+  try {
+    return readFileSync(ENV_FILE, 'utf8');
+  } catch {
+    return '';
+  }
+}
+
 /** Avisa das variáveis CODETOWN_* (nome antigo, ignoradas) no ambiente e no .env desta pasta. */
 function warnLegacyEnv(): void {
-  let fileKeys: string[] = [];
-  try {
-    fileKeys = envFileKeys(readFileSync(ENV_FILE, 'utf8'));
-  } catch {
-    // sem .env (o normal) ou ilegível: nada a avisar
-  }
+  const fileKeys = envFileKeys(readEnvFile());
   for (const msg of [legacyEnvWarning(Object.keys(process.env)), legacyEnvWarning(fileKeys, tr('no .env'))]) {
     if (msg) warn(msg);
   }
@@ -477,6 +514,32 @@ function ensureUsageDir(): string | undefined {
   }
 }
 
+// Crie primeiro com acesso exclusivo do dono. O grupo real do arquivo pode vir da pasta (setgid).
+function ensureHookKey(needsGroup: boolean): { file?: string; gid?: number } {
+  const file = join(STATE_DIR, HOOK_KEY_FILE);
+  if (!loadHookKey(STATE_DIR, { create: true })) {
+    warn(tr('não consegui ler nem criar {0} (precisa ter 32 bytes; apague para recriar); no container, os eventos do hook do Codex vão ser recusados.', [tildify(file)]));
+    return {};
+  }
+  const real = realpathSync(file);
+  if (needsGroup) {
+    const { gid, uid } = statSync(real);
+    if (uid === process.getuid?.() && keyGroupIsPrivate(gid, uid) && loadHookKey(STATE_DIR, { mode: 0o640 })) {
+      return { file: real, gid };
+    }
+    warn(tr('o grupo da chave do hook do Codex não é só seu: a chave fica 0600 e o usuário do container (uid {0}) não a lê, então os eventos do hook vão ser recusados. Rode o docker:up com um usuário de uid {0} ou com um grupo primário só seu.', [CONTAINER_UID]));
+  }
+  return { file: real };
+}
+
+function keyGroupIsPrivate(gid: number, uid: number): boolean {
+  try {
+    return isPrivateGroup(gid, uid, readFileSync('/etc/group', 'utf8'), readFileSync('/etc/passwd', 'utf8'));
+  } catch {
+    return false;
+  }
+}
+
 function tildify(p: string): string {
   return p === HOME || p.startsWith(`${HOME}/`) ? `~${p.slice(HOME.length)}` : p;
 }
@@ -485,12 +548,13 @@ function tildify(p: string): string {
 // Docker
 // ---------------------------------------------------------------------------------------------
 
-function checkDocker(): void {
-  const info = spawnSync('docker', ['info', '--format', '{{.ServerVersion}}'], { encoding: 'utf8' });
+function checkDocker(): { desktop: boolean } {
+  const info = spawnSync('docker', ['info', '--format', '{{.OperatingSystem}}'], { encoding: 'utf8' });
   if (info.error) fail(tr('o comando "docker" não foi encontrado. Instale o Docker Desktop: https://www.docker.com/products/docker-desktop/'));
   if (info.status !== 0) fail(tr('o Docker não está respondendo. Abra o Docker Desktop, espere ele terminar de iniciar e tente de novo.'));
   const compose = spawnSync('docker', ['compose', 'version'], { encoding: 'utf8' });
   if (compose.status !== 0) fail(tr('o Docker Compose v2 ("docker compose") não está disponível. Atualize o Docker Desktop.'));
+  return { desktop: /docker desktop/i.test(info.stdout ?? '') };
 }
 
 function compose(args: string[], port: number): void {
@@ -624,7 +688,7 @@ function down(port: number): void {
 }
 
 async function up(opts: Options, port: number): Promise<void> {
-  checkDocker();
+  const docker = checkDocker();
   warnLegacyEnv();
   const baseUrl = `http://127.0.0.1:${port}`;
   const publicUrl = `http://localhost:${port}`;
@@ -658,7 +722,7 @@ async function up(opts: Options, port: number): Promise<void> {
   // Pasta do Codex (CODEX_HOME) listada ou achada como se fosse do Claude Code: não é montada como conta do Claude.
   // Ela entra (só as conversas e os locks) como conta do Codex, logo abaixo.
   const claudeRefused = codexDirsRefused(process.env, HOME);
-  const codexDirs = codexDisabled(process.env) ? [] : discoverCodexDirs(process.env, HOME);
+  const codexDirs = codexDisabled(process.env, readEnvFile()) ? [] : discoverCodexDirs(process.env, HOME);
   for (const dir of claudeRefused) if (!codexDirs.includes(dir)) warn(tr('{0} é uma pasta do Codex, não do Claude Code; conta ignorada.', [tildify(dir)]));
   const codexAccounts = detectCodexAccounts(codexDirs, {
     home: HOME,
@@ -677,10 +741,12 @@ async function up(opts: Options, port: number): Promise<void> {
   migrateStateDir();
   const usageDir = ensureUsageDir();
   if (usageDir) say(tr('Uso ao vivo (mod ou tap de statusline): monta {0} em {1}, somente leitura.', [tildify(USAGE_DIR), CONTAINER_USAGE_DIR]));
+  const hook = codexMounts.length ? ensureHookKey(keyNeedsGroup(process.platform, process.getuid?.(), docker.desktop)) : {};
+  if (hook.file) say(tr('Chave do hook do Codex: monta {0} em {1}, somente leitura.', [tildify(hook.file), CONTAINER_HOOK_KEY]));
   const remoteTlsDir = prepareRemoteTls();
   const remotePorts = remoteTlsDir || remoteInsecure() ? remotePortsToPublish() : [];
   const tmp = `${OVERRIDE_FILE}.tmp`;
-  writeFileSync(tmp, renderOverride(mounts, new Date(), usageDir, hostTimeZone(), codexMounts, remoteTlsDir, remotePorts), { mode: 0o600 });
+  writeFileSync(tmp, renderOverride(mounts, new Date(), usageDir, hostTimeZone(), codexMounts, remoteTlsDir, remotePorts, hook.file, hook.gid), { mode: 0o600 });
   chmodSync(tmp, 0o600);
   renameSync(tmp, OVERRIDE_FILE);
   say(tr('docker-compose.override.yml gerado.'));

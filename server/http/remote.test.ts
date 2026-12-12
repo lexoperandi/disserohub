@@ -1,7 +1,7 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { mkdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AccountsService } from '../accounts/service';
 import { setQuiet } from '../log';
@@ -105,6 +105,35 @@ describe('RemoteSessions', () => {
     expect(restarted.verify(other)).toBe(true);
     tmp.cleanup();
   });
+
+  it.each(['{ corrompido', '[]', '{"inválida":42}', '{"notBefore":"ontem"}'])(
+    'lista de sessões encerradas inválida (%s) continua a bloquear tokens antigos após novo logout e reinício',
+    (invalid) => {
+      const tmp = tempDir();
+      try {
+        let now = 1_800_000_000_000;
+        const file = join(tmp.dir, 'data', 'remote-revoked.json');
+        const open = () => new RemoteSessions(SECRET, CFG, () => now, file);
+        const old = open().issue().token;
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, invalid);
+        now += 1_000;
+        const restarted = open();
+        expect(restarted.verify(old)).toBe(false);
+        const phone = restarted.issue().token;
+        expect(restarted.verify(phone)).toBe(true);
+        now += 1_000;
+        const tablet = restarted.issue().token;
+        restarted.revoke(phone);
+        const next = open();
+        expect(next.verify(old)).toBe(false);
+        expect(next.verify(phone)).toBe(false);
+        expect(next.verify(tablet)).toBe(true);
+      } finally {
+        tmp.cleanup();
+      }
+    },
+  );
 
   it('loadSecret cria o segredo com permissão 600 e o reaproveita', () => {
     const tmp = tempDir();

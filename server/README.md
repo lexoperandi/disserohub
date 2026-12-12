@@ -317,6 +317,12 @@ Regras:
 
 ## Codex
 
+O hook e o servidor usam uma chave local de 32 bytes em `~/.habblaud/codex-hook.key`. O servidor nativo cria o arquivo quando o Codex está ativo. No Docker, `npm run docker:up` o prepara e monta somente esse arquivo para leitura em `/keys/codex-hook.key`. O caminho chega ao servidor por `HABBLAUD_CODEX_HOOK_KEY`. Uma chave inválida é preservada. Nunca inclua a chave no repositório, em diagnósticos ou no pacote de distribuição.
+
+A cada chamada, o hook envia um identificador aleatório com horário e uma prova HMAC. O servidor rejeita chamadas externas ao loopback fora do Docker e exige a prova para as que chegam pelo gateway do container. O hook verifica a prova da resposta antes de registrar o pedido e ao receber o registro e a decisão. Sem confirmação, a decisão permanece no terminal. O servidor também aceita eventos locais de observação de hooks antigos. As perguntas diretas via MCP mantêm o contrato próprio.
+
+Na atualização, reinicie o servidor nativo ou refaça as montagens com `npm run docker:up`. No Windows, confira `npm run codex:status`. Se usar `npm run codex:install` para corrigir um comando antigo, confira as mudanças de confiança em `/hooks` no Codex. A atualização do aplicativo por si só não reescreve `hooks.json`.
+
 Fontes de agentes (`sources/source.ts`): `SourceSet` junta a do Claude Code (`ClaudeWatcher`) e, quando há pastas do
 Codex, a do Codex (`sources/codex/`); o histórico idem (`HistorySet`). Agentes, contas, fontes e sessões do histórico
 do Codex levam `provider: 'codex'` (ausente = Claude Code). Ids: `<conta>:<threadId>`, `sessionId` = threadId.

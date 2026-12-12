@@ -2445,6 +2445,45 @@
   margin: 0 -6px;
 }
 
+/* Linha do agente na sala com a estrela de favoritar ao lado (a linha é um botão: a estrela não cabe dentro). */
+.ui-agent-slot {
+  display: flex;
+  align-items: center;
+}
+
+.ui-agent-slot > .ui-agent {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+/* Estrela de favorita: discreta até passar o mouse/foco; marcada fica sempre visível, em destaque. */
+.ui-agent-slot__star {
+  flex: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.ui-agent-slot:hover .ui-agent-slot__star,
+.ui-agent-slot__star:focus-visible,
+.ui-fav-star.is-on {
+  opacity: 1;
+}
+
+.ui-fav-star.is-on {
+  color: var(--ui-accent);
+}
+
+@media (hover: none) {
+  .ui-agent-slot__star {
+    opacity: 0.55;
+  }
+
+  .ui-agent-slot__star.is-on {
+    opacity: 1;
+  }
+}
+
 .ui-timeline {
   display: flex;
   flex-direction: column;
@@ -3166,6 +3205,37 @@
   animation: ui-empty-in 0.4s var(--ease);
 }
 
+.ui-empty__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ui-muted);
+  font: inherit;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ui-empty__close:hover,
+.ui-empty__close:focus-visible {
+  color: var(--ui-text);
+  background: var(--ui-bg-hover);
+  border-color: var(--ui-line);
+}
+
+.ui-empty__close:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
 @keyframes ui-empty-in {
   from {
     opacity: 0;
@@ -3177,8 +3247,8 @@
 .ui-empty__art {
   position: relative;
   flex: none;
-  width: 100%;
-  max-width: 480px;
+  width: calc(100% - 48px);
+  max-width: 440px;
   max-height: 32vh;
   aspect-ratio: 16 / 9;
   margin-bottom: 8px;
@@ -5813,6 +5883,45 @@ button.ui-term__think:hover,
   background: var(--ui-bg-hover);
 }
 
+/* Linha da sessão no histórico: o item e a estrela de favoritar ao lado. */
+.ui-hist__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.ui-hist__row > .ui-hist__item {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+/* Estrela de favorita: discreta até passar o mouse/foco na linha; marcada fica sempre visível, em destaque. */
+.ui-hist__fav {
+  flex: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.ui-hist__row:hover .ui-hist__fav,
+.ui-hist__fav:focus-visible,
+.ui-hist__fav.is-on {
+  opacity: 1;
+}
+
+.ui-hist__fav.is-on {
+  color: var(--ui-accent);
+}
+
+@media (hover: none) {
+  .ui-hist__fav {
+    opacity: 0.55;
+  }
+  .ui-hist__fav.is-on {
+    opacity: 1;
+  }
+}
+
 .ui-hist__text {
   display: flex;
   flex-direction: column;
@@ -6712,6 +6821,7 @@ html.is-replay #world {
   border-radius: 6px;
   border: 1px solid var(--ui-line);
   background: rgba(0, 0, 0, 0.2);
+  text-align: center;
   font-size: 12px;
   color: var(--ui-muted);
   transition:

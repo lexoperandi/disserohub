@@ -6,15 +6,15 @@ A partir da 1.0.3, o número de uma release do DisseroHub acompanha o número da
 
 | Identificação | Onde fica | Significado nesta versão |
 | --- | --- | --- |
-| Versão pública do DisseroHub | `distributionVersion(package.json)` | 1.0.3.12 |
-| Revisão própria | `disserohub.revision` | 12 |
-| Base compatível com npm/plugins | `package.json.version` e manifests locais | 1.0.3 |
-| Referência oficial revisada | `disserohub.upstreamReferenceVersion` e `UPSTREAM_REFERENCE_VERSION` | Habblaud 1.0.3 foi comparado e classificado |
+| Versão pública do DisseroHub | `distributionVersion(package.json)` | 1.0.8 |
+| Revisão própria | `disserohub.revision` | 0 |
+| Base compatível com npm/plugins | `package.json.version` e manifests locais | 1.0.8 |
+| Referência oficial revisada | `disserohub.upstreamReferenceVersion` e `UPSTREAM_REFERENCE_VERSION` | Habblaud 1.0.8 foi comparado e classificado |
 | Base técnica integrada | `disserohub.upstreamVersion` e `UPSTREAM_BASE_VERSION` | Habblaud 0.11.0, com backports e customizações registrados |
 
 A referência revisada não declara uma mesclagem integral do motor. A base técnica só muda quando uma integração correspondente for concluída e validada. Essas informações ficam nos metadados e na documentação técnica; a seção Sobre apresenta a versão do Dissero e suas atualizações.
 
-O quarto número identifica somente correções do DisseroHub. Tags, releases, `/api/health` e a interface usam a versão pública. Os manifests npm/plugins preservam três números por compatibilidade com suas ferramentas. A próxima referência oficial, por exemplo 1.0.4, começa com revisão zero e é mais recente que qualquer 1.0.3.x. Nunca reutilizar ou mover uma tag já publicada.
+O quarto número identifica somente correções do DisseroHub. Tags, releases, `/api/health` e a interface usam a versão pública. Os manifests npm/plugins preservam três números por compatibilidade com suas ferramentas. Cada nova referência oficial começa com revisão zero e é mais recente que as revisões próprias da referência anterior. Nunca reutilizar ou mover uma tag já publicada.
 
 O verificador passa a aceitar quatro números na 1.0.3.1. A migração de instalações antigas para essa primeira revisão requer o procedimento administrado/manual; o verificador antigo não identifica a tag de quatro números. A partir dela, as revisões seguintes são reconhecidas normalmente.
 
@@ -27,6 +27,42 @@ O verificador passa a aceitar quatro números na 1.0.3.1. A migração de instal
 5. Executar `node scripts/version-sync.mjs`; registrar a decisão no CHANGELOG; validar testes, tipos e build. Publicar somente após CI aprovada no commit exato, com a main limpa e igual à origin/main.
 
 O publicador recusa versões que não correspondam à referência registrada ou metadados que contradigam a base técnica. Tags e releases publicadas são preservadas, inclusive a antiga v0.11.3. Commits locais adicionais não alteram automaticamente o número, nem permitem reutilizar uma tag existente. Não antecipar o número de uma versão oficial ainda não revisada.
+
+## Revisão das versões 1.0.4 a 1.0.8
+
+A comparação parte de `faa1a012b5fbf632c66dc6801c5383e53a542406` (1.0.3). As cinco tags oficiais foram conferidas no remoto `upstream`, separado das tags do DisseroHub. Os links apontam para as notas oficiais. Os commits abaixo são os alvos das tags.
+
+| Habblaud | Commit | Decisão para o DisseroHub |
+| --- | --- | --- |
+| [1.0.4](https://github.com/marmottajr/habblaud/releases/tag/v1.0.4) | `91a039f82595535d44c58ec275dfae197bfec897` | Incorporadas as correções de Host e Origin, revogação de sessões, aviso do verificador e comandos do Codex no Windows. O teste da conexão com o World não se aplica. |
+| [1.0.5](https://github.com/marmottajr/habblaud/releases/tag/v1.0.5) | `5ea66edf8ae1eb6f65ba3f555723188e62981a37` | Incorporadas as melhorias selecionadas abaixo. Os demais grupos foram avaliados separadamente por afetarem os contratos do escritório. |
+| [1.0.6](https://github.com/marmottajr/habblaud/releases/tag/v1.0.6) | `70a421642a03dbe9711324ab317d13847d3bb8fa` | O fork já mantém sua política de segurança. A descoberta automática de pastas do Grok Build ampliaria as fontes de dados locais e ficou fora. |
+| [1.0.7](https://github.com/marmottajr/habblaud/releases/tag/v1.0.7) | `17d4cf151140957532d3104ac153701c1bd47802` | Incorporada a atualização do papel do subagente do Codex quando os metadados chegam depois do hook (#286). |
+| [1.0.8](https://github.com/marmottajr/habblaud/releases/tag/v1.0.8) | `3c59c8d437f9d743bd3b6ebfe2e8253cbaedb587` | Incorporado o fechamento do aviso de escritório vazio (#279). Trânsito, chegada de carro e sons da rua (#280) ficaram fora por alterarem circulação, reprodução e renderização do escritório jurídico. |
+
+### Seleção da 1.0.5
+
+#### Melhorias incorporadas
+
+- As favoritas do Histórico e dos detalhes usam identificadores da conta e da sessão. O navegador não salva cópias dos títulos ou das pastas. A lista é limitada às sessões que o servidor ainda retorna. A seção Controles da Ajuda usa a largura disponível e as categorias de som voltam a ter texto centralizado.
+- Nome e aparência sobrevivem à reabertura da conversa e à troca de pasta pela mesma sessão. A leitura de registros antigos em `names.json` continua válida. Servidores de desenvolvimento e comandos de longa duração em segundo plano deixam de gerar espera indevida. O processo continua listado e o Dissero mantém a regra local de presença enquanto há shells.
+- Os caches de imagens das entregas e de sprites passam a substituir ou liberar entradas de forma incremental. O mascaramento de padrões sensíveis precede o corte dos textos de atividade, tarefas, títulos, mensagens e resumos de aprovação.
+- O instalador do Codex trata caminhos e duplicatas no Windows. A prova da chave local usa o mesmo verificador para eventos, registro e espera do hook. O Docker monta somente o arquivo da chave em modo de leitura quando há contas do Codex. A configuração `HABBLAUD_CODEX=0` no arquivo de ambiente também impede essas montagens. O canal de [perguntas diretas](DIRECT-QUESTIONS.md) continua independente.
+#### Recursos existentes no DisseroHub
+
+Há fluxos próprios para projetos persistentes, tarefas, respostas diretas, acesso remoto, inicialização no Windows e atualização administrada. Permanecem os contratos e a apresentação do Dissero.
+
+#### Recursos excluídos desta integração
+
+World, cidade dos projetos, novas fontes externas, Web Push, ditado, personalização da marca, instalação automática de integrações e explicações por modelo alterariam a experiência ou os dados acessados. O plugin jurídico hospedado permanece separado.
+
+#### Pendências
+
+A próxima avaliação deve considerar o serviço Linux, descoberta cruzada no WSL, canal paralelo do Codex, retomada de subagentes do Claude, listas de tarefas do app, comandos e anexos, alterações de PTY, limitação de tentativas por origem no login remoto, explicações de risco, novos modos de economia e alterações de layout. As atualizações de ferramentas, imagens de container e CI seguem a manutenção própria do fork.
+
+### Verificação da interface
+
+As verificações locais usam as suítes do projeto e o servidor sintético `node --import tsx server/test/work-center-ui-server.ts`. Passe a URL local impressa para `node scripts/test-session-favorites.mjs <url>` e `node scripts/test-work-center.mjs <url>`. Não execute os roteiros contra uma instalação de uso diário.
 
 ## Revisão da referência 1.0.3
 

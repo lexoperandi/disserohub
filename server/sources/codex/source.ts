@@ -760,6 +760,8 @@ export class CodexSource implements AgentSource, CodexLive {
     const s = t.state;
     const summary: TranscriptSummary = { tasks: s.tasks, stats: { ...s.stats } };
     if (s.title) summary.title = s.title;
+    const agentRole = t.meta?.agentRole?.trim();
+    if (t.kind === 'sub' && agentRole) summary.subagentRole = roleOf(agentRole);
     if (s.model) summary.model = s.model;
     const branch = s.gitBranch ?? t.meta?.gitBranch;
     if (branch) summary.gitBranch = branch;
