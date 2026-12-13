@@ -9,6 +9,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { type CodexHookAuth, verifyHookCall } from '../codex/http';
 import { HttpError, readJson, sendJson } from '../http/app';
+import { reportTelemetry } from '../telemetry';
 import { InvalidRequest, parseDecision, WAIT_MAX_MS, type PermissionRegistry } from './registry';
 import { tr } from '../../shared/i18n';
 
@@ -28,7 +29,7 @@ function fail(res: ServerResponse, err: unknown): void {
   if (res.headersSent) return void res.destroy();
   if (err instanceof HttpError) sendJson(res, err.status, { error: err.message });
   else if (err instanceof InvalidRequest) sendJson(res, 400, { error: err.message });
-  else sendJson(res, 500, { error: tr('erro interno') });
+  else { reportTelemetry('erro_tratado', 'hub_permissoes_erro_tratado', 'http'); sendJson(res, 500, { error: tr('erro interno') }); }
 }
 
 /** Tempo de espera pedido em `?timeout=` (segundos), limitado a WAIT_MAX_MS. */

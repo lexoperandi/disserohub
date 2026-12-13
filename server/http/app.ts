@@ -24,6 +24,7 @@ import type { DeliveryIndex } from '../deliveries/deliveries';
 import type { FileFetcher } from '../deliveries/fetcher';
 import { HOST_WAIT_MS } from '../host-wait';
 import { reportErrorCode } from '../sentry';
+import { reportTelemetry } from '../telemetry';
 import type { ProjectFolders } from '../projects/folders';
 import { ProjectTaskStore, TaskError, taskDelivery } from '../tasks/store';
 import { projectPathKey } from '../../shared/project-tasks';
@@ -347,8 +348,11 @@ export function createApiHandler(deps: ApiDeps): (req: IncomingMessage, res: Ser
 
   const fail = (res: ServerResponse, err: unknown) => {
     if (res.headersSent) return void res.destroy();
-    if (err instanceof HttpError) sendJson(res, err.status, { error: err.message });
-    else {
+    if (err instanceof HttpError) {
+      // Erro tratado 5xx vira código fixo na telemetria; 4xx é recusa esperada.
+      if (err.status >= 500) reportTelemetry('erro_tratado', 'hub_http_erro_tratado', 'http');
+      sendJson(res, err.status, { error: err.message });
+    } else {
       // Só o código fixo sai da máquina; a exceção original nunca é enviada.
       void reportErrorCode('hub_http_internal_error');
       sendJson(res, 500, { error: tr('erro interno') });

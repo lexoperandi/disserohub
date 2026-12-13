@@ -24,6 +24,7 @@ import { createWellbeingRoutes } from './wellbeing/http';
 import { describeStateMigration, legacyEnvWarning, migrateLegacyStateDir } from './legacy';
 import { errMsg, log } from './log';
 import { installFatalHandlers } from './sentry';
+import { initTelemetry, reportTelemetry } from './telemetry';
 import { NameStore } from './model/names';
 import { Office } from './model/office';
 import { RoomAliases } from './model/room-aliases';
@@ -64,6 +65,9 @@ setLocale('pt-BR');
 // Erros fatais viram código fixo no Sentry (DSN embutido; HABBLAUD_SENTRY_DSN=off desliga).
 installFatalHandlers();
 const config = loadConfig();
+// Telemetria de erro tratado/atualização (Fase 2): inerte sem HABBLAUD_TELEMETRY_TOKEN
+// no ambiente; HABBLAUD_SENTRY_DSN=off silencia junto. Segurança não passa por aqui.
+initTelemetry({ version: config.version, queueFile: join(config.dataDir, 'telemetry-queue.json') });
 const startedAt = Date.now();
 
 // Nome antigo (CodeTown, até a 0.3.2): leva ~/.codetown para ~/.habblaud antes de ler qualquer estado e avisa
@@ -342,6 +346,7 @@ const ticker = setInterval(() => {
   try {
     office.tick();
   } catch (err) {
+    reportTelemetry('erro_tratado', 'hub_tick_erro', 'interno');
     log.warnOnce(`tick:${errMsg(err)}`, tr('Falha no relógio do escritório: {0}', [errMsg(err)]));
   }
 }, 250);
@@ -427,6 +432,7 @@ const handleRequest: http.RequestListener = (req, res) => {
     if (guard(req, res)) return;
     if (!api(req, res, url)) fallback(req, res, url);
   } catch (err) {
+    reportTelemetry('erro_tratado', 'hub_http_erro_tratado', 'http');
     log.warn(tr('Erro ao responder {0} {1}: {2}', [req.method, url.pathname, errMsg(err)]));
     if (!res.headersSent) sendJson(res, 500, { error: tr('erro interno') });
     else res.destroy();
@@ -473,6 +479,7 @@ if (config.remote) {
         if (gate(req, res, url)) return;
         if (!api(req, res, url)) fallback(req, res, url);
       } catch (err) {
+        reportTelemetry('erro_tratado', 'hub_http_erro_tratado', 'http');
         log.warn(tr('Erro ao responder (remoto) {0} {1}: {2}', [req.method, url.pathname, errMsg(err)]));
         if (!res.headersSent) sendJson(res, 500, { error: tr('erro interno') });
         else res.destroy();

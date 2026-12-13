@@ -8,6 +8,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { RecentSessionsResponse } from '../../shared/types';
 import { errMsg, log } from '../log';
+import { reportTelemetry } from '../telemetry';
 import { HISTORY_DAYS, HISTORY_LIMIT } from '../sources/history';
 import type { SessionLookup } from '../sources/source';
 import { sendJson } from './app';
@@ -67,6 +68,7 @@ export function handleSessionsRoute(req: IncomingMessage, res: ServerResponse, p
       })
       .catch((err) => {
         log.warnOnce(`history-list:${errMsg(err)}`, tr('Histórico de sessões: falha ao listar ({0}).', [errMsg(err)]));
+        reportTelemetry('erro_tratado', 'hub_sessoes_erro_tratado', 'http');
         if (!res.headersSent) sendJson(res, 500, { error: tr('não foi possível listar as sessões') });
       });
     return;
