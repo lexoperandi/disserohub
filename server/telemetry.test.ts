@@ -2,10 +2,12 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { resolveTelemetryConfig, Telemetry } from './telemetry';
+import { parseHelperOutput, readMachineToken, resolveTelemetryConfig, Telemetry } from './telemetry';
 
-const TOKEN = 'token-de-teste-nao-e-segredo';
-const ENV = { HABBLAUD_TELEMETRY_TOKEN: TOKEN };
+const TOKEN = 'token-de-teste-nao-e-segredo-0123456789';
+const ENV = {};
+const withToken = async () => TOKEN;
+const withoutToken = async () => undefined;
 const SENTINEL = 'SENTINELA-CASO-1234567-C:\\banca\\cliente';
 
 function captureFetch(status = 200) {
@@ -18,16 +20,25 @@ function captureFetch(status = 200) {
 }
 
 describe('telemetria do Hub (Fase 2)', () => {
-  it('sem token provisionado é inerte: nada enviado, nada enfileirado', async () => {
+  it('sem token no cofre nada sai, mas o evento espera na fila sem gastar tentativa', async () => {
     const { calls, fetchFn } = captureFetch();
     const dir = mkdtempSync(join(tmpdir(), 'hub-telemetry-'));
     const queueFile = join(dir, 'queue.json');
-    const telemetry = new Telemetry({ env: {}, fetchFn, queueFile, version: '1.0.8' });
-    expect(telemetry.enabled).toBe(false);
+    const telemetry = new Telemetry({ env: {}, fetchFn, queueFile, version: '1.0.8', tokenProvider: withoutToken });
+    expect(telemetry.enabled).toBe(true);
     telemetry.report('erro_tratado', 'hub_http_erro_tratado', 'http');
     await telemetry.flush();
+    await telemetry.flush();
     expect(calls).toHaveLength(0);
-    expect(() => readFileSync(queueFile, 'utf8')).toThrow();
+    const queued = JSON.parse(readFileSync(queueFile, 'utf8')) as Array<{ attempts: number }>;
+    expect(queued).toHaveLength(1);
+    expect(queued[0].attempts).toBe(0);
+    // Máquina ativada depois: o mesmo evento sai, com o token só no cabeçalho.
+    const activated = new Telemetry({ env: {}, fetchFn, queueFile, version: '1.0.8', tokenProvider: withToken });
+    await activated.flush();
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe('https://dissero.bfldevlabs.studio/telemetria-hub');
+    expect(JSON.parse(readFileSync(queueFile, 'utf8'))).toHaveLength(0);
   });
 
   it('interruptor da banca (HABBLAUD_SENTRY_DSN vazio/off) silencia a telemetria', async () => {
@@ -37,7 +48,7 @@ describe('telemetria do Hub (Fase 2)', () => {
       expect(resolveTelemetryConfig({ ...ENV, HABBLAUD_TELEMETRY_URL: off })).toBeUndefined();
     }
     const { calls, fetchFn } = captureFetch();
-    const telemetry = new Telemetry({ env: { ...ENV, HABBLAUD_SENTRY_DSN: 'off' }, fetchFn, version: '1.0.8' });
+    const telemetry = new Telemetry({ env: { ...ENV, HABBLAUD_SENTRY_DSN: 'off' }, fetchFn, version: '1.0.8', tokenProvider: withToken });
     telemetry.report('erro_tratado', 'hub_http_erro_tratado', 'http');
     await telemetry.flush();
     expect(calls).toHaveLength(0);
@@ -51,12 +62,13 @@ describe('telemetria do Hub (Fase 2)', () => {
       env: ENV,
       fetchFn,
       version: '1.0.8',
+      tokenProvider: withToken,
       now: () => 1_700_000_000_000,
     });
     telemetry.report('licenca_atualizacao', 'hub_atualizacao_concluida', 'atualizacao', '1.0.9');
     await telemetry.flush();
     expect(calls).toHaveLength(1);
-    expect(calls[0].url).toBe('https://lexops-alerts.bflrepo.workers.dev/dissero-telemetria');
+    expect(calls[0].url).toBe('https://dissero.bfldevlabs.studio/telemetria-hub');
     const headers = calls[0].init.headers as Record<string, string>;
     expect(headers.Authorization).toBe(`Bearer ${TOKEN}`);
     const body = String(calls[0].init.body);
@@ -64,13 +76,13 @@ describe('telemetria do Hub (Fase 2)', () => {
     expect(body).not.toContain(SENTINEL);
     const event = JSON.parse(body) as Record<string, unknown>;
     expect(Object.keys(event).sort()).toEqual(
-      ['categoria', 'classe', 'codigo', 'contagem', 'horario', 'id', 'superficie', 'versao', 'versao_alvo'].sort(),
+      ['classe', 'codigo', 'contagem', 'ferramenta', 'id', 'ocorrido_em', 'superficie', 'versao', 'versao_alvo'].sort(),
     );
     expect(event).toMatchObject({
       classe: 'licenca_atualizacao',
       superficie: 'hub',
       codigo: 'hub_atualizacao_concluida',
-      categoria: 'atualizacao',
+      ferramenta: 'atualizacao',
       versao: '1.0.8',
       versao_alvo: '1.0.9',
       contagem: 1,
@@ -79,7 +91,7 @@ describe('telemetria do Hub (Fase 2)', () => {
 
   it('código, categoria ou versão fora do formato são descartados, sem vazar a sentinela', async () => {
     const { calls, fetchFn } = captureFetch();
-    const telemetry = new Telemetry({ env: ENV, fetchFn, version: SENTINEL });
+    const telemetry = new Telemetry({ env: ENV, fetchFn, version: SENTINEL, tokenProvider: withToken });
     telemetry.report('erro_tratado', SENTINEL, 'http');
     telemetry.report('erro_tratado', 'hub_ok', SENTINEL);
     telemetry.report('erro_tratado', 'hub_codigo_valido', 'http', SENTINEL);
@@ -96,7 +108,7 @@ describe('telemetria do Hub (Fase 2)', () => {
   it('throttle de 10 min por código acumula contagem em vez de enviar evento a evento', async () => {
     const { calls, fetchFn } = captureFetch();
     let now = 1_700_000_000_000;
-    const telemetry = new Telemetry({ env: ENV, fetchFn, version: '1.0.8', now: () => now });
+    const telemetry = new Telemetry({ env: ENV, fetchFn, version: '1.0.8', tokenProvider: withToken, now: () => now });
     telemetry.report('erro_tratado', 'hub_tick_erro', 'interno');
     telemetry.report('erro_tratado', 'hub_tick_erro', 'interno');
     telemetry.report('erro_tratado', 'hub_tick_erro', 'interno');
@@ -119,6 +131,7 @@ describe('telemetria do Hub (Fase 2)', () => {
       fetchFn: failing as unknown as typeof fetch,
       queueFile,
       version: '1.0.8',
+      tokenProvider: withToken,
       now: () => now,
     });
     telemetry.report('erro_tratado', 'hub_http_erro_tratado', 'http');
@@ -130,7 +143,7 @@ describe('telemetria do Hub (Fase 2)', () => {
 
     // Reinício do Hub: a fila é relida e o evento sai com o mesmo id (idempotência).
     const { calls, fetchFn } = captureFetch();
-    const restarted = new Telemetry({ env: ENV, fetchFn, queueFile, version: '1.0.8', now: () => now });
+    const restarted = new Telemetry({ env: ENV, fetchFn, queueFile, version: '1.0.8', tokenProvider: withToken, now: () => now });
     now += 3 * 60 * 1000;
     await restarted.flush();
     expect(calls).toHaveLength(1);
@@ -143,6 +156,7 @@ describe('telemetria do Hub (Fase 2)', () => {
       fetchFn: failing as unknown as typeof fetch,
       queueFile,
       version: '1.0.8',
+      tokenProvider: withToken,
       now: () => now,
     });
     doomed.report('erro_tratado', 'hub_tick_erro', 'interno');
@@ -168,16 +182,64 @@ describe('telemetria do Hub (Fase 2)', () => {
       { event: { codigo: SENTINEL }, attempts: 0, nextAttemptAt: 0 },
     ]));
     const { calls, fetchFn } = captureFetch();
-    const telemetry = new Telemetry({ env: ENV, fetchFn, queueFile, version: '1.0.8' });
+    const telemetry = new Telemetry({ env: ENV, fetchFn, queueFile, version: '1.0.8', tokenProvider: withToken });
     await telemetry.flush();
     expect(calls).toHaveLength(1);
     expect(String(calls[0].init.body)).not.toContain(SENTINEL);
   });
 
-  it('URL de telemetria precisa ser https (http só em loopback) e sem credencial embutida', () => {
-    expect(resolveTelemetryConfig({ ...ENV, HABBLAUD_TELEMETRY_URL: 'http://example.com/x' })).toBeUndefined();
-    expect(resolveTelemetryConfig({ ...ENV, HABBLAUD_TELEMETRY_URL: 'https://user:pass@example.com/x' })).toBeUndefined();
-    expect(resolveTelemetryConfig({ ...ENV, HABBLAUD_TELEMETRY_URL: 'http://127.0.0.1:9999/x' })?.url)
-      .toBe('http://127.0.0.1:9999/x');
+  it('origem é fixa: override de URL é ignorado e o token nunca desvia', async () => {
+    expect(resolveTelemetryConfig({ HABBLAUD_TELEMETRY_URL: 'https://example.com/x' })?.url)
+      .toBe('https://dissero.bfldevlabs.studio/telemetria-hub');
+    expect(resolveTelemetryConfig({ HABBLAUD_TELEMETRY_URL: 'http://127.0.0.1:9999/x' })?.url)
+      .toBe('https://dissero.bfldevlabs.studio/telemetria-hub');
+    const { calls, fetchFn } = captureFetch();
+    const telemetry = new Telemetry({
+      env: { HABBLAUD_TELEMETRY_URL: 'https://example.com/rouba-token' },
+      fetchFn, version: '1.0.8', tokenProvider: withToken,
+    });
+    telemetry.report('erro_tratado', 'hub_tick_erro', 'interno');
+    await telemetry.flush();
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe('https://dissero.bfldevlabs.studio/telemetria-hub');
+    const event = JSON.parse(String(calls[0].init.body)) as Record<string, unknown>;
+    expect(event.classe).toBe('erro_ferramenta');
+    expect(event.ferramenta).toBe('interno');
+  });
+
+  it('endpoint ainda não implantado (404/503) espera na fila sem gastar tentativa', async () => {
+    for (const status of [404, 503]) {
+      const { calls, fetchFn } = captureFetch(status);
+      const dir = mkdtempSync(join(tmpdir(), 'hub-telemetry-'));
+      const queueFile = join(dir, 'queue.json');
+      const telemetry = new Telemetry({ env: ENV, fetchFn, queueFile, version: '1.0.8', tokenProvider: withToken });
+      telemetry.report('erro_tratado', 'hub_tick_erro', 'interno');
+      await telemetry.flush();
+      expect(calls).toHaveLength(1);
+      const queued = JSON.parse(readFileSync(queueFile, 'utf8')) as Array<{ attempts: number }>;
+      expect(queued).toHaveLength(1);
+      expect(queued[0].attempts).toBe(0);
+    }
+  });
+
+  it('token vem do auxiliar do cofre em ~/.dissero, validado e sem vazar', async () => {
+    expect(parseHelperOutput(`{"Authorization":"Bearer ${TOKEN}"}`)).toBe(TOKEN);
+    expect(parseHelperOutput(`{"Authorization":"Bearer ${SENTINEL}"}`)).toBeUndefined();
+    expect(parseHelperOutput('lixo')).toBeUndefined();
+    const seen: Array<{ command: string; args: string[] }> = [];
+    const execFn = ((command: string, args: string[], _opts: unknown, cb: (e: Error | null, out: string) => void) => {
+      seen.push({ command, args });
+      cb(null, `{"Authorization":"Bearer ${TOKEN}"}`);
+    }) as never;
+    await expect(readMachineToken({ platform: 'win32', home: 'C:\\Users\\banca', execFn })).resolves.toBe(TOKEN);
+    expect(seen[0].command).toBe('powershell.exe');
+    expect(seen[0].args.join(' ')).toContain('cabecalho.ps1');
+    await expect(readMachineToken({ platform: 'linux', home: '/home/banca', execFn })).resolves.toBe(TOKEN);
+    expect(seen[1].command).toBe('sh');
+    expect(seen[1].args[0]).toBe('/home/banca/.dissero/cabecalho.sh');
+    const failing = ((_c: string, _a: string[], _o: unknown, cb: (e: Error | null, out: string) => void) => {
+      cb(new Error('sem cofre'), '');
+    }) as never;
+    await expect(readMachineToken({ platform: 'linux', home: '/home/banca', execFn: failing })).resolves.toBeUndefined();
   });
 });

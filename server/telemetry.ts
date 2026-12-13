@@ -7,12 +7,17 @@
 // original, caminho, conteúdo de caso, token e dado pessoal não têm por onde
 // cruzar. Código/categoria/versão fora do formato são descartados em silêncio.
 //
-// Transporte: POST /dissero-telemetria no lexops-alerts (bearer dedicado,
-// idempotente pelo `id` do evento; cartão por padrão do lado de lá). O Hub
-// NÃO embute segredo: o bearer vem só de HABBLAUD_TELEMETRY_TOKEN no
-// ambiente. Sem token provisionado o módulo é inerte — nada é enviado nem
-// enfileirado. Embutir um segredo novo na distribuição é decisão do Bruno,
-// como foi a do DSN do Sentry; até lá, provisionamento é por ambiente.
+// Transporte (decisão do Bruno, 13/12/2026): POST /telemetria-hub no Worker
+// dissero-release, como o plugin — sem segredo novo embutido. Quem autentica
+// é o token de máquina da banca, o mesmo do gate de licença, lido do cofre do
+// sistema pelo auxiliar que o plugin já instala em ~/.dissero (cabecalho.ps1
+// no Windows, cabecalho.sh no macOS/Linux; o mesmo comando que o Claude Code
+// roda como headersHelper). O Worker resolve a banca/pessoa pelo token e
+// repassa à rota /dissero-telemetria do lexops-alerts com o bearer dele —
+// esse segredo nunca entra no Hub. A origem é FIXA, sem override por
+// ambiente, pela mesma regra do gate: o token da máquina não vai a endereço
+// arbitrário. Sem token no cofre (máquina não ativada) o evento fica na fila
+// local, sem gastar tentativa, até a ativação existir.
 //
 // Interruptor único da banca: HABBLAUD_SENTRY_DSN vazio/"off" (o mesmo que
 // desliga o reporter do Sentry) silencia também esta telemetria de erro;
@@ -23,10 +28,14 @@
 // timeout curto, throttle de 10 min por código com contagem acumulada, e
 // fila local mínima para evento gerado sem rede (descarta após 5 tentativas
 // ou acima de 50 eventos). Nenhuma função daqui lança.
+import { execFile } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
 
-const DEFAULT_URL = 'https://lexops-alerts.bflrepo.workers.dev/dissero-telemetria';
+const DEFAULT_URL = 'https://dissero.bfldevlabs.studio/telemetria-hub';
+const TOKEN_PATTERN = /^[A-Za-z0-9_-]{20,200}$/;
+const HELPER_TIMEOUT_MS = 5000;
 const THROTTLE_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
 const MAX_QUEUE = 50;
@@ -39,15 +48,21 @@ const CATEGORIES = new Set(['http', 'atualizacao', 'interno']);
 const CODE_PATTERN = /^hub_[a-z0-9_]{1,60}$/;
 const VERSION_PATTERN = /^[0-9A-Za-z][0-9A-Za-z.\-+]{0,31}$/;
 
+/** Classe no fio: o contrato fechado da rota /dissero-telemetria. Erro
+ * tratado do Hub é erro nomeado retornado (não exceção — exceção fatal é do
+ * Sentry), então sai como `erro_ferramenta` com a categoria em `ferramenta`;
+ * o Worker só acrescenta banca/pessoa (código curto) e repassa. */
+export type WireClass = 'erro_ferramenta' | 'licenca_atualizacao';
+
 export interface TelemetryEvent {
   id: string;
-  classe: TelemetryClass;
+  classe: WireClass;
   superficie: 'hub';
+  ferramenta: string;
   codigo: string;
-  categoria: string;
   versao: string;
   versao_alvo?: string;
-  horario: string;
+  ocorrido_em: string;
   contagem: number;
 }
 
@@ -59,7 +74,6 @@ interface QueuedEvent {
 
 export interface TelemetryConfig {
   url: string;
-  token: string;
 }
 
 function isOff(value: string | undefined): boolean {
@@ -70,26 +84,61 @@ function isOff(value: string | undefined): boolean {
 
 /**
  * Resolve a configuração efetiva; undefined = inerte (desligado pelo
- * interruptor da banca, desligado só na telemetria, URL inválida ou sem
- * token provisionado no ambiente).
+ * interruptor da banca ou só na telemetria). A URL é sempre a origem fixa do
+ * Worker: HABBLAUD_TELEMETRY_URL só vale como interruptor (vazio/"off"
+ * silencia); qualquer outro valor é ignorado, para o token da máquina nunca
+ * ser desviado a um endereço arbitrário.
  */
 export function resolveTelemetryConfig(env: NodeJS.ProcessEnv): TelemetryConfig | undefined {
   if (isOff(env.HABBLAUD_SENTRY_DSN)) return undefined;
   if (isOff(env.HABBLAUD_TELEMETRY)) return undefined;
-  const token = env.HABBLAUD_TELEMETRY_TOKEN?.trim();
-  if (!token) return undefined;
-  const rawUrl = env.HABBLAUD_TELEMETRY_URL?.trim();
-  if (rawUrl !== undefined && isOff(rawUrl)) return undefined;
-  const url = rawUrl || DEFAULT_URL;
+  if (env.HABBLAUD_TELEMETRY_URL !== undefined && isOff(env.HABBLAUD_TELEMETRY_URL)) return undefined;
+  return { url: DEFAULT_URL };
+}
+
+/** Extrai o token da saída do auxiliar do cofre (`{"Authorization":"Bearer …"}`). */
+export function parseHelperOutput(stdout: string): string | undefined {
   try {
-    const parsed = new URL(url);
-    const localHttp = parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
-    if (parsed.protocol !== 'https:' && !localHttp) return undefined;
-    if (parsed.username || parsed.password) return undefined;
+    const parsed = JSON.parse(stdout) as { Authorization?: unknown };
+    const match = typeof parsed.Authorization === 'string'
+      ? /^Bearer ([A-Za-z0-9_-]{20,200})$/.exec(parsed.Authorization.trim())
+      : null;
+    return match?.[1];
   } catch {
     return undefined;
   }
-  return { url, token };
+}
+
+export interface MachineTokenOptions {
+  platform?: NodeJS.Platform;
+  home?: string;
+  execFn?: typeof execFile;
+}
+
+/**
+ * O token de máquina da banca, pelo auxiliar que o plugin instala em
+ * ~/.dissero (o mesmo headersHelper do marketplace: lê o cofre do sistema —
+ * Gerenciador de Credenciais, Keychain ou chaveiro/reserva cifrada). O token
+ * só vive nesta chamada e no cabeçalho para a origem fixa: nunca é gravado,
+ * logado nem entra no corpo do evento. Sem auxiliar ou sem token: undefined.
+ * Nunca lança.
+ */
+export function readMachineToken(options: MachineTokenOptions = {}): Promise<string | undefined> {
+  const platform = options.platform ?? process.platform;
+  const helper = join(options.home ?? homedir(), '.dissero', platform === 'win32' ? 'cabecalho.ps1' : 'cabecalho.sh');
+  const [command, args] = platform === 'win32'
+    ? ['powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', helper]]
+    : ['sh', [helper]];
+  const exec = options.execFn ?? execFile;
+  return new Promise((resolve) => {
+    try {
+      exec(command, args, { timeout: HELPER_TIMEOUT_MS, maxBuffer: 4096, windowsHide: true }, (error, stdout) => {
+        resolve(error ? undefined : parseHelperOutput(String(stdout)));
+      });
+    } catch {
+      resolve(undefined);
+    }
+  });
 }
 
 export interface TelemetryOptions {
@@ -99,6 +148,8 @@ export interface TelemetryOptions {
   /** Arquivo da fila local; ausente = fila só em memória. */
   queueFile?: string;
   version?: string;
+  /** Fonte do token de máquina; padrão: o auxiliar do cofre (~/.dissero). */
+  tokenProvider?: () => Promise<string | undefined>;
 }
 
 interface PendingCount {
@@ -115,6 +166,7 @@ export class Telemetry {
   private readonly now: () => number;
   private readonly queueFile: string | undefined;
   private readonly version: string;
+  private readonly tokenProvider: () => Promise<string | undefined>;
   private readonly lastSent = new Map<string, number>();
   private readonly pending = new Map<string, PendingCount>();
   private queue: QueuedEvent[] = [];
@@ -126,10 +178,11 @@ export class Telemetry {
     this.now = options.now ?? Date.now;
     this.queueFile = options.queueFile;
     this.version = options.version && VERSION_PATTERN.test(options.version) ? options.version : '0.0.0';
+    this.tokenProvider = options.tokenProvider ?? (() => readMachineToken());
     if (this.config) this.loadQueue();
   }
 
-  /** true quando há token provisionado e o interruptor está ligado. */
+  /** true quando o interruptor está ligado (o token é lido a cada envio). */
   get enabled(): boolean {
     return this.config !== undefined;
   }
@@ -183,8 +236,15 @@ export class Telemetry {
       for (;;) {
         const item = this.queue.find((queued) => queued.nextAttemptAt <= this.now());
         if (!item) break;
-        const ok = await this.send(item.event);
-        if (ok) {
+        const outcome = await this.send(item.event);
+        if (outcome === 'wait') {
+          // Sem token no cofre ou endpoint ainda indisponível: o evento espera
+          // na fila sem gastar tentativa (a ativação da máquina ou o Worker
+          // resolve); o teto da fila continua valendo.
+          this.saveQueue();
+          break;
+        }
+        if (outcome === 'ok') {
           this.queue = this.queue.filter((queued) => queued !== item);
         } else {
           item.attempts += 1;
@@ -211,12 +271,12 @@ export class Telemetry {
   ): TelemetryEvent {
     const event: TelemetryEvent = {
       id: globalThis.crypto.randomUUID(),
-      classe,
+      classe: classe === 'licenca_atualizacao' ? 'licenca_atualizacao' : 'erro_ferramenta',
       superficie: 'hub',
+      ferramenta: categoria,
       codigo,
-      categoria,
       versao: this.version,
-      horario: new Date(at).toISOString(),
+      ocorrido_em: new Date(at).toISOString(),
       contagem,
     };
     if (versaoAlvo !== undefined) event.versao_alvo = versaoAlvo;
@@ -229,21 +289,32 @@ export class Telemetry {
     this.saveQueue();
   }
 
-  private async send(event: TelemetryEvent): Promise<boolean> {
-    if (!this.config) return false;
+  private async send(event: TelemetryEvent): Promise<'ok' | 'retry' | 'wait'> {
+    if (!this.config) return 'wait';
+    let token: string | undefined;
+    try {
+      token = await this.tokenProvider();
+    } catch {
+      token = undefined;
+    }
+    if (!token || !TOKEN_PATTERN.test(token)) return 'wait';
     try {
       const response = await this.fetchFn(this.config.url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.config.token}`,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(event),
         signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
       });
-      return response.ok;
+      if (response.ok) return 'ok';
+      // Endpoint ainda não implantado ou conferência indisponível: espera na
+      // fila. Recusa definitiva (401/403/400) gasta tentativa e descarta no teto.
+      if (response.status === 404 || response.status === 501 || response.status === 503) return 'wait';
+      return 'retry';
     } catch {
-      return false;
+      return 'retry';
     }
   }
 
@@ -256,18 +327,24 @@ export class Telemetry {
         .filter((item): item is QueuedEvent => {
           if (!item || typeof item !== 'object') return false;
           const { event, attempts, nextAttemptAt } = item as Partial<QueuedEvent>;
+          // Aceita também o formato anterior da fila (classe erro_tratado,
+          // categoria, horario): o sanitize migra para o contrato atual.
+          const raw = event as Partial<TelemetryEvent> & { categoria?: unknown; horario?: unknown };
+          const ferramenta = raw.ferramenta ?? raw.categoria;
+          const ocorridoEm = raw.ocorrido_em ?? raw.horario;
           return (
             !!event &&
             typeof event.id === 'string' &&
-            (event.classe === 'erro_tratado' || event.classe === 'licenca_atualizacao') &&
+            (event.classe === 'erro_ferramenta' || event.classe === 'licenca_atualizacao' ||
+              (event.classe as string) === 'erro_tratado') &&
             event.superficie === 'hub' &&
             typeof event.codigo === 'string' &&
             CODE_PATTERN.test(event.codigo) &&
-            typeof event.categoria === 'string' &&
-            CATEGORIES.has(event.categoria) &&
+            typeof ferramenta === 'string' &&
+            CATEGORIES.has(ferramenta) &&
             typeof event.versao === 'string' &&
             VERSION_PATTERN.test(event.versao) &&
-            typeof event.horario === 'string' &&
+            typeof ocorridoEm === 'string' &&
             typeof event.contagem === 'number' &&
             typeof attempts === 'number' &&
             typeof nextAttemptAt === 'number'
@@ -283,14 +360,15 @@ export class Telemetry {
   }
 
   private sanitize(event: TelemetryEvent): TelemetryEvent {
+    const raw = event as TelemetryEvent & { categoria?: string; horario?: string };
     const clean: TelemetryEvent = {
       id: event.id,
-      classe: event.classe,
+      classe: event.classe === 'licenca_atualizacao' ? 'licenca_atualizacao' : 'erro_ferramenta',
       superficie: 'hub',
+      ferramenta: raw.ferramenta ?? raw.categoria ?? 'interno',
       codigo: event.codigo,
-      categoria: event.categoria,
       versao: event.versao,
-      horario: event.horario,
+      ocorrido_em: raw.ocorrido_em ?? raw.horario ?? new Date(0).toISOString(),
       contagem: event.contagem,
     };
     if (typeof event.versao_alvo === 'string' && VERSION_PATTERN.test(event.versao_alvo)) {
