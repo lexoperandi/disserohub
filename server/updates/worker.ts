@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { DISSERO_REPOSITORY } from '../../shared/distribution';
 import type { InstallPhase } from '../../shared/update-install';
 import { validateCandidate, type InstallPlan } from './installer';
+import { verifyReleaseIntegrity } from './integrity';
 import { runtimeCommand } from './runtime';
 import { atomicJson, currentId, decide, decision, isReleaseVersion, JOB_ID, readJson, readTransaction, saveStatus, selectedRelease, transactionDir, updateDir, type ReleaseRef } from './state';
 
@@ -64,6 +65,8 @@ export async function performInstall(plan: InstallPlan, services: WorkerServices
     const git = process.platform === 'win32' ? join(process.env.ProgramFiles || 'C:\\Program Files', 'Git', 'cmd', 'git.exe') : 'git';
     await services.run(git, ['-c', 'core.hooksPath=', 'clone', '--depth', '1', '--branch', `v${plan.version}`, '--single-branch', '--', `https://github.com/${DISSERO_REPOSITORY}.git`, staging], releases);
     validateCandidate(staging, plan.version, plan.schema);
+    // Hash/assinatura da árvore efetivamente clonada, antes de executar qualquer código dela.
+    verifyReleaseIntegrity(staging, plan.version);
     const sha = await services.run(git, ['rev-parse', 'HEAD'], staging);
     if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error('Invalid commit');
     phase('dependencies', 'Instalando as dependências da nova versão.');
@@ -74,6 +77,7 @@ export async function performInstall(plan: InstallPlan, services: WorkerServices
     await services.run(process.execPath, [npmCli, 'run', 'typecheck'], staging);
     await services.run(process.execPath, [npmCli, 'run', 'build'], staging);
     validateCandidate(staging, plan.version, plan.schema);
+    verifyReleaseIntegrity(staging, plan.version);
     const ref: ReleaseRef = { dir: `v${plan.version}-${sha.slice(0, 12)}-${plan.id.slice(0, 8)}`, version: plan.version, sha };
     const root = join(releases, ref.dir);
     renameSync(staging, root);
