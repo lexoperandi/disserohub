@@ -832,13 +832,21 @@ das contas (letra, e-mail, organização) são lidos no host pelo `docker:up` e 
   pasta: o que estiver nela (inclusive depois de um `git pull`) é o que roda. O plugin de mensagens
   (`habblaud-mensagens`) é separado justamente porque age: digita na sessão o que você mandou pelo escritório.
 - **Só local, por padrão:** o servidor só aceita conexões do próprio computador; liberar a rede local é opcional.
-  Não há telemetria. A única chamada externa é a verificação de versão nova: a cada 6 horas, uma consulta anônima,
+  As chamadas externas são duas. A verificação de versão nova: a cada 6 horas, uma consulta anônima,
   sem token, à API pública do GitHub (`api.github.com/repos/marmottajr/habblaud/releases/latest`). Ela não envia nada
   sobre as suas sessões; o GitHub vê só o seu IP e a versão em uso, que vai no `User-Agent`.
-  `HABBLAUD_UPDATE_CHECK=0` desliga a consulta.
+  `HABBLAUD_UPDATE_CHECK=0` desliga a consulta. E a telemetria de erro do Dissero: erro tratado, resultado de
+  atualização e erro fatal saem só como código fixo sintetizado, categoria, versão, horário e contagem — nunca
+  conteúdo de caso, caminho de arquivo, exceção original ou dado pessoal. O erro tratado/atualização vai ao Worker
+  do Dissero (`dissero.bfldevlabs.studio/telemetria-hub`) autenticado pelo token de máquina da banca, que o Worker
+  resolve para um código curto de banca/pessoa; o erro fatal vai ao Sentry com o mesmo contrato de código fixo.
+  `HABBLAUD_SENTRY_DSN=off` desliga os dois; `HABBLAUD_TELEMETRY=off` desliga só a telemetria de erro tratado.
   O [celular com login](#celular-com-login-e-https-aprovando-pedidos) também, e ele só existe depois do `npm run remote:setup`.
-- **Sem credenciais:** o Habblaud não lê senhas nem tokens de acesso. Do `.claude.json` de cada conta aproveita só o
-  e-mail, a organização e o cache do `/usage`; o uso ao vivo vem do mod (ou do tap de statusline).
+- **Sem credenciais:** o Habblaud não lê senhas nem tokens de acesso do Claude Code. Do `.claude.json` de cada conta
+  aproveita só o e-mail, a organização e o cache do `/usage`; o uso ao vivo vem do mod (ou do tap de statusline).
+  A única credencial que ele usa é o token de máquina do Dissero, lido do cofre do sistema pelo auxiliar que o
+  plugin instala em `~/.dissero` (`cabecalho.ps1`/`cabecalho.sh`) e enviado só ao Worker do Dissero, na origem
+  fixa, para autenticar a telemetria acima — nunca gravado nem logado.
 - **Segredos mascarados:** tokens e senhas com formato conhecido (`Bearer`, `-u usuário:senha`, `TOKEN=`, chaves
   `sk-…`, `ghp_…`, `AKIA…`, JWTs, senhas em URLs) viram `***` antes de chegar ao navegador.
 - **Protegido contra sites maliciosos:** o servidor recusa endereços que não sejam `localhost`/IP (DNS rebinding) e

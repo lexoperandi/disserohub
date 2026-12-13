@@ -65,8 +65,9 @@ setLocale('pt-BR');
 // Erros fatais viram código fixo no Sentry (DSN embutido; HABBLAUD_SENTRY_DSN=off desliga).
 installFatalHandlers();
 const config = loadConfig();
-// Telemetria de erro tratado/atualização (Fase 2): inerte sem HABBLAUD_TELEMETRY_TOKEN
-// no ambiente; HABBLAUD_SENTRY_DSN=off silencia junto. Segurança não passa por aqui.
+// Telemetria de erro tratado/atualização (Fase 2): posta no Worker dissero-release
+// com o token de máquina da banca (cofre do sistema, via ~/.dissero/cabecalho.*);
+// HABBLAUD_SENTRY_DSN=off silencia junto. Segurança não passa por aqui.
 initTelemetry({ version: config.version, queueFile: join(config.dataDir, 'telemetry-queue.json') });
 const startedAt = Date.now();
 

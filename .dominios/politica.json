@@ -10,5 +10,9 @@
     "NOTICE"
   ],
   "produtos": {},
-  "limites": {}
+  "limites": {
+    "README.pt-BR.md|dissero.bfldevlabs.studio": 1,
+    "server/telemetry.test.ts|dissero.bfldevlabs.studio": 5,
+    "server/telemetry.ts|dissero.bfldevlabs.studio": 1
+  }
 }
