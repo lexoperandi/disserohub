@@ -10,6 +10,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { PtyError, type PtyManager } from '../pty/manager';
 import { HttpError, readJson, sendJson } from './app';
+import { reportTelemetry } from '../telemetry';
 import { isLoopbackHost } from './guard';
 import { tr } from '../../shared/i18n';
 
@@ -47,7 +48,7 @@ export function createPtyRoutes(ptys: PtyManager): (req: IncomingMessage, res: S
   const fail = (res: ServerResponse, err: unknown) => {
     if (res.headersSent) return void res.destroy();
     if (err instanceof HttpError || err instanceof PtyError) sendJson(res, err.status, { error: err.message });
-    else sendJson(res, 500, { error: tr('erro interno') });
+    else { reportTelemetry('erro_tratado', 'hub_pty_erro_tratado', 'http'); sendJson(res, 500, { error: tr('erro interno') }); }
   };
   const notAllowed = (res: ServerResponse, allow: string) => {
     res.setHeader('Allow', allow);

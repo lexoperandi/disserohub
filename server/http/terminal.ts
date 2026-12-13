@@ -14,6 +14,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { demoTerminalEntries } from '../../shared/demo/terminal';
 import type { Activity, AgentInfo, TerminalEntry, TerminalInit } from '../../shared/types';
 import { errMsg, log } from '../log';
+import { reportTelemetry } from '../telemetry';
 import type { Office } from '../model/office';
 import { FileTail } from '../sources/tail';
 import { createTerminalParser, type TerminalParser } from '../sources/terminal';
@@ -255,6 +256,7 @@ export class TerminalStreams {
       init = source.load();
     } catch (err) {
       log.warnOnce(`terminal-load:${id}:${errMsg(err)}`, tr('Terminal de {0}: não foi possível ler o transcript ({1}).', [id, errMsg(err)]));
+      reportTelemetry('erro_tratado', 'hub_terminal_erro_tratado', 'http');
       return sendJson(res, 500, { error: tr('não foi possível ler o transcript') });
     }
     req.socket.setTimeout(0);

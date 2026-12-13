@@ -6,6 +6,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { UpdateStatus } from '../../shared/types';
 import { errMsg, log } from '../log';
+import { reportTelemetry } from '../telemetry';
 import { tr } from '../../shared/i18n';
 
 export const CHECK_EVERY_MS = 6 * 3_600_000;
@@ -172,6 +173,7 @@ export class UpdateChecker {
       this.error = undefined;
       log.clearOnce('updates');
     } catch (err) {
+      reportTelemetry('licenca_atualizacao', 'hub_atualizacao_verificacao_falhou', 'atualizacao');
       this.error = describeError(err);
       log.warnOnce('updates', tr('Verificação de versão nova falhou: {0}.', [this.error]));
     }

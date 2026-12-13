@@ -9,6 +9,7 @@ import { compareVersions, parseGithubRepo } from './checker';
 import { createGithubReleaseFetch } from './github';
 import { runtimeCommand } from './runtime';
 import { atomicJson, currentId, decide, decision, isReleaseVersion, publicStatus, readJson, readTransaction, saveStatus, updateDir } from './state';
+import { reportTelemetry } from '../telemetry';
 
 export interface InstallPlan { id: string; dataDir: string; version: string; previousVersion: string; port: number; schema: number }
 interface Lease { id: string; owner: number; worker?: number }
@@ -39,6 +40,7 @@ export class UpdateInstaller {
   status(): UpdateInstallStatus {
     try { return this.readStatus(); }
     catch {
+      reportTelemetry('licenca_atualizacao', 'hub_atualizacao_estado_ilegivel', 'atualizacao');
       this.broken = true;
       return { protocol: 1, supported: this.supported, phase: 'error', message: 'Não foi possível ler ou gravar o estado da atualização. Reinicie o serviço após conferir o armazenamento local.' };
     }
@@ -73,17 +75,20 @@ export class UpdateInstaller {
             if (result === 'commit' && this.opts.version === tx.target.version) {
               const done: UpdateInstallStatus = { ...status, protocol: 1, supported: true, phase: 'done', message: 'Atualização instalada.' };
               saveStatus(this.opts.dataDir, done);
+              reportTelemetry('licenca_atualizacao', 'hub_atualizacao_concluida', 'atualizacao', tx.target.version);
               return done;
             }
             if (result === 'rollback') {
               const restored: UpdateInstallStatus = { ...status, protocol: 1, supported: true, phase: 'rolled-back', message: 'A instalação foi interrompida. A versão anterior foi restaurada.' };
               saveStatus(this.opts.dataDir, restored);
+              reportTelemetry('licenca_atualizacao', 'hub_atualizacao_rollback', 'atualizacao', tx.target.version);
               return restored;
             }
           }
         }
         const failed: UpdateInstallStatus = { ...status, protocol: 1, supported: true, phase: 'error', message: 'A instalação foi interrompida. Você pode tentar novamente.' };
         saveStatus(this.opts.dataDir, failed);
+        reportTelemetry('licenca_atualizacao', 'hub_atualizacao_interrompida', 'atualizacao', status.target);
         return failed;
       }
     }
@@ -127,7 +132,11 @@ export class UpdateInstaller {
       return status;
     } catch (error) {
       if (acquired && readJson<Lease>(lock)?.id === id) unlinkSync(lock);
-      if (error instanceof InstallError) throw error;
+      if (error instanceof InstallError) {
+        if (error.status >= 500) reportTelemetry('licenca_atualizacao', 'hub_atualizacao_inicio_falhou', 'atualizacao', typeof expected === 'string' ? expected : undefined);
+        throw error;
+      }
+      reportTelemetry('licenca_atualizacao', 'hub_atualizacao_inicio_falhou', 'atualizacao', typeof expected === 'string' ? expected : undefined);
       throw new InstallError(502, 'Não foi possível iniciar a atualização. Tente novamente.');
     } finally { this.starting = false; }
   }
@@ -139,6 +148,7 @@ export class UpdateInstaller {
     return child.pid;
   }
   private failureStatus(status: UpdateInstallStatus): void {
+    reportTelemetry('licenca_atualizacao', 'hub_atualizacao_falhou', 'atualizacao', status.target);
     try { saveStatus(this.opts.dataDir, status); }
     catch { this.broken = true; }
   }

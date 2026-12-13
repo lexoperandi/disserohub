@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { canonicalTimeZone, systemTimeZone } from '../../shared/daystats';
 import { isWellbeingClientId, type WellbeingPreferences } from '../../shared/wellbeing';
 import { WellbeingService } from './service';
+import { reportTelemetry } from '../telemetry';
 
 const BASE = '/api/wellbeing';
 const MAX_BODY_BYTES = 2 * 1024;
@@ -172,9 +173,10 @@ export function createWellbeingRoutes(service: WellbeingService): WellbeingRoute
         return;
       }
       sendJson(res, 200, service.action(action.action, action.id, tz));
-    }).catch(() => sendJson(res, 500, { error: 'wellbeing service unavailable' }));
+    }).catch(() => { reportTelemetry('erro_tratado', 'hub_bemestar_erro_tratado', 'http'); sendJson(res, 500, { error: 'wellbeing service unavailable' }); });
     return true;
     } catch {
+      reportTelemetry('erro_tratado', 'hub_bemestar_erro_tratado', 'http');
       sendJson(res, 500, { error: 'wellbeing service unavailable' });
       return true;
     }
