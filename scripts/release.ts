@@ -6,12 +6,14 @@
 // Antes: revise a release oficial, alinhe package.json/shared/distribution.ts e os manifests, escreva o CHANGELOG
 // e faça o merge na main (docs/UPSTREAM-VERSIONING.md).
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createPrivateKey, sign as cryptoSign } from 'node:crypto';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DISSERO_REPOSITORY, distributionVersion, UPSTREAM_BASE_VERSION, UPSTREAM_REFERENCE_VERSION, UPSTREAM_REPOSITORY } from '../shared/distribution';
 import { parseGithubRepo } from '../server/updates/checker';
+import { buildManifest, manifestBytes, RELEASE_MANIFEST_FILE, RELEASE_SIGNATURE_FILE, verifyReleaseIntegrity } from '../server/updates/integrity';
 import { checkCircleCi, type CiQuery } from './release-ci';
 export { assertSuccessfulCi } from './release-ci';
 
@@ -46,6 +48,7 @@ export interface ReleaseArgs {
   dryRun: boolean;
   help: boolean;
   checkCi?: boolean;
+  manifest?: boolean;
 }
 
 export function parseReleaseArgs(argv: string[]): ReleaseArgs {
@@ -53,10 +56,11 @@ export function parseReleaseArgs(argv: string[]): ReleaseArgs {
   for (const a of argv) {
     if (a === '--dry-run') args.dryRun = true;
     else if (a === '--check-ci') args.checkCi = true;
+    else if (a === '--manifest') args.manifest = true;
     else if (a === '--help' || a === '-h') args.help = true;
     else throw new Error(`opção desconhecida: ${a}`);
   }
-  if (args.dryRun && args.checkCi) throw new Error('Use --dry-run ou --check-ci separadamente.');
+  if ([args.dryRun, args.checkCi, args.manifest].filter(Boolean).length > 1) throw new Error('Use --dry-run, --check-ci ou --manifest separadamente.');
   return args;
 }
 
@@ -137,7 +141,7 @@ function main(argv: string[]): void {
     fail((err as Error).message);
   }
   if (args.help) {
-    console.log('Uso: npm run release [-- --dry-run | --check-ci]\n--check-ci consulta somente a CI da main remota, sem publicar nem criar refs.\nPublica a versão do package.json no GitHub com as notas do CHANGELOG.md.');
+    console.log('Uso: npm run release [-- --dry-run | --check-ci | --manifest]\n--check-ci consulta somente a CI da main remota, sem publicar nem criar refs.\n--manifest gera release-manifest.json da árvore atual e, com DISSERO_RELEASE_SIGNING_KEY apontando para a chave privada Ed25519 fora do GitHub, assina em release-manifest.sig. Commite os dois antes de publicar.\nPublica a versão do package.json no GitHub com as notas do CHANGELOG.md.');
     return;
   }
 
@@ -152,6 +156,28 @@ function main(argv: string[]): void {
   }
   assertVersionAlignment(pkg);
   const version = distributionVersion(pkg);
+  if (args.manifest) {
+    const bytes = manifestBytes(buildManifest(ROOT, version));
+    writeFileSync(join(ROOT, RELEASE_MANIFEST_FILE), bytes);
+    const keyFile = process.env.DISSERO_RELEASE_SIGNING_KEY;
+    if (keyFile) {
+      if (!existsSync(keyFile)) fail('DISSERO_RELEASE_SIGNING_KEY não aponta para um arquivo existente.');
+      const signature = cryptoSign(null, bytes, createPrivateKey(readFileSync(keyFile, 'utf8')));
+      writeFileSync(join(ROOT, RELEASE_SIGNATURE_FILE), `${signature.toString('base64')}\n`);
+      console.log(`✓ Manifesto e assinatura gerados para ${version}. Commite os dois antes de publicar.`);
+    } else {
+      console.log(`✓ Manifesto gerado para ${version} (sem assinatura: DISSERO_RELEASE_SIGNING_KEY não definida). Commite antes de publicar.`);
+    }
+    return;
+  }
+  // Publicar exige manifesto conferindo com a árvore; com a chave pública
+  // embutida, assinatura válida também. Fail-safe declarado até lá.
+  try {
+    const result = verifyReleaseIntegrity(ROOT, version);
+    if (result.status === 'unverified-legacy') console.log('⚠ Sem manifesto de integridade: rode npm run release -- --manifest e commite antes de publicar.');
+  } catch (err) {
+    fail(`manifesto de integridade não confere: ${(err as Error).message}. Regenere com npm run release -- --manifest.`);
+  }
   const tag = `v${version}`;
   const section = changelogSection(readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8'), version);
   if (!section) fail(`o CHANGELOG.md não tem a seção "## [${version}]" (ou ela está vazia): escreva o que entrou nesta versão.`);
