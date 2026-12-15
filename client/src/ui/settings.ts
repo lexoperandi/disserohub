@@ -64,6 +64,7 @@ export class SettingsPopover implements UiComponent {
   private liveliness: ReturnType<typeof segmented<UiPrefs['liveliness']>>;
   private daylight: ReturnType<typeof segmented<UiPrefs['daylight']>>;
   private theme: ReturnType<typeof segmented<UiPrefs['theme']>>;
+  private roomLayout: ReturnType<typeof segmented<'open' | 'partitions'>>;
   private soundGroup: SoundSettingsGroup;
   private demoGroup: HTMLElement;
   /** Só na página do celular (porta remota com login): sair deste aparelho. */
@@ -119,6 +120,12 @@ export class SettingsPopover implements UiComponent {
       (v) => ctx.updatePrefs({ theme: v }),
     );
     this.theme.row.append(h('span', { class: 'ui-set__hint', text: tr('Automático: Halloween em outubro e Natal de novembro a 26 de dezembro. Nenhum: escritório jurídico sem decoração sazonal. Natal e Halloween: decoração temática sobre a mesma ambientação. As peças escolhidas no editor de personagens são preservadas.') }));
+    this.roomLayout = segmented<'open' | 'partitions'>(
+      tr('Salas de projeto'),
+      [['open', tr('Abertas')], ['partitions', tr('Com divisórias')]],
+      (v) => ctx.updatePrefs({ partitions: v === 'partitions' }),
+    );
+    this.roomLayout.row.append(h('span', { class: 'ui-set__hint', text: tr('As divisórias de vidro separam as seis mesas em três duplas.') }));
     this.soundGroup = new SoundSettingsGroup(ctx, sound);
 
     this.demoGroup = h(
@@ -153,7 +160,7 @@ export class SettingsPopover implements UiComponent {
       'div',
       { class: 'ui-popover ui-settings', role: 'dialog', tabIndex: -1, attrs: { 'aria-label': tr('Configurações'), id: 'ui-settings', popover: 'auto' } },
       h('div', { class: 'ui-popover__head' }, h('h2', { text: tr('Configurações') }), close),
-      h('div', { class: 'ui-set-group' }, h('h3', { text: tr('Aparência') }), this.theme.row),
+      h('div', { class: 'ui-set-group' }, h('h3', { text: tr('Aparência') }), this.theme.row, this.roomLayout.row),
       h(
         'div',
         { class: 'ui-set-group' },
@@ -243,6 +250,7 @@ export class SettingsPopover implements UiComponent {
     this.liveliness.set(p.liveliness);
     this.daylight.set(p.daylight);
     this.theme.set(p.theme);
+    this.roomLayout.set(p.partitions ? 'partitions' : 'open');
     this.soundGroup.render();
     setHidden(this.demoGroup, this.ctx.store.mock || access().remote);
     setHidden(this.remoteGroup, !access().remote);

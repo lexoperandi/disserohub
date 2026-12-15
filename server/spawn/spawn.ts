@@ -16,6 +16,7 @@ import { randomUUID } from 'node:crypto';
 import { statSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
 import { tr } from '../../shared/i18n';
+import { hostFolder } from '../wsl';
 import { attachmentsRoot, promptWithAttachments, writeAttachments, type Attachment, type AttachmentStore } from './attachments';
 
 /** Tamanho máximo do pedido (o link inteiro vai pela linha de comando do `open`). */
@@ -177,6 +178,8 @@ export interface SpawnServiceOptions {
   cli?: CliRunner;
   /** Confere a pasta antes de abrir no modo direto (padrão: statSync). */
   folderProblem?: (folder: string) => string | undefined;
+  /** Somente para a CLI local. O aplicativo e o auxiliar recebem o caminho original. */
+  here?: (folder: string) => string;
   /** Anexos enviados antes do pedido (POST /api/spawn/attachments); ausente = pedidos sem anexos. */
   attachments?: AttachmentStore;
   /** Modo direto: grava os anexos e devolve os caminhos (padrão: ~/.habblaud/attachments/). */
@@ -270,7 +273,8 @@ export class SpawnService {
 
   private async openDirect(e: Entry, opener: Opener): Promise<void> {
     e.info.status = 'sent';
-    const problem = (this.opts.folderProblem ?? folderProblem)(e.req.folder);
+    const folder = (this.opts.here ?? hostFolder)(e.req.folder);
+    const problem = (this.opts.folderProblem ?? folderProblem)(folder);
     if (problem) return this.resolve(e, { ok: false, error: problem });
     let paths: string[];
     try {
@@ -281,7 +285,8 @@ export class SpawnService {
       this.dropFiles(e);
     }
     const req = { folder: e.req.folder, prompt: promptWithAttachments(e.req.prompt, paths) };
-    this.resolve(e, await launch(req, opener, this.opts.cli));
+    const cli = this.opts.cli;
+    this.resolve(e, await launch(req, opener, cli && ((r) => cli({ ...r, folder }))));
   }
 
   /** Os anexos do pedido saem da memória (e do teto do AttachmentStore). */

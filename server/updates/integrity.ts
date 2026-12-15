@@ -35,7 +35,8 @@ export const RELEASE_SIGNATURE_FILE = 'release-manifest.sig';
 export const RELEASE_PUBLIC_KEY_PEM = '';
 
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist']);
-const SKIP_FILES = new Set([RELEASE_MANIFEST_FILE, RELEASE_SIGNATURE_FILE]);
+// Em uma worktree vinculada, .git é um arquivo com o caminho local do repositório.
+const SKIP_FILES = new Set(['.git', RELEASE_MANIFEST_FILE, RELEASE_SIGNATURE_FILE]);
 
 export interface ReleaseManifest {
   protocol: 1;

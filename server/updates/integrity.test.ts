@@ -36,6 +36,13 @@ describe('verifyReleaseIntegrity', () => {
     expect(verifyReleaseIntegrity(root, '1.0.8.1', '')).toEqual({ status: 'hash-only' });
   });
 
+  it('a referência local de uma worktree não muda o hash de um clone', () => {
+    const root = tree();
+    const original = buildManifest(root, '1.0.10');
+    writeFileSync(join(root, '.git'), 'gitdir: /local/checkout/.git/worktrees/teste\n');
+    expect(buildManifest(root, '1.0.10')).toEqual(original);
+  });
+
   it('arquivo adulterado depois do manifesto é recusado', () => {
     const root = tree();
     writeManifest(root);

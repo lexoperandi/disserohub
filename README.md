@@ -39,6 +39,12 @@ O histórico começa quando o recurso é ativado, conserva até 93 dias e indica
 
 O início de sessões exige uma instalação local com `HABBLAUD_PTY=1`, terminal e mensagens habilitados, Claude Code disponível e acesso permitido no próprio computador. A interface informa quando essa capacidade está desligada. O botão de retirar projeto remove somente seu cadastro; os arquivos e as sessões em andamento permanecem no computador.
 
+## Salas de projeto
+
+Em **Configurações → Aparência → Salas de projeto**, escolha **Abertas** ou **Com divisórias**. As divisórias formam três espaços com duas mesas cada. O navegador guarda a preferência.
+
+O seletor de pastas agrupa caminhos equivalentes do Windows e do WSL. Quando o Claude Code inicia o Codex em outra pasta, o hook atualizado informa a sessão de origem. Se ela estiver presente, o Codex aparece na sala dela. Quem já usa essa integração pode atualizar o hook com `npm run codex:install`. A leitura de cotas continua baseada nos arquivos de sessão e pode ficar defasada em sessões efêmeras.
+
 ## Sessões favoritas
 
 Com o Histórico disponível, use a estrela ao lado da sessão ou nos detalhes do agente ou da sala. A seção **Favoritas** aparece no topo do Histórico e acompanha a busca. O navegador mantém até 100 pares de identificadores de conta e sessão. Os títulos e caminhos vêm da lista autorizada dos últimos sete dias. Quando a sessão sai dessa lista, a estrela não prolonga o acesso à conversa.

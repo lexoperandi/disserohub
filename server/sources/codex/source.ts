@@ -39,6 +39,7 @@ import type { TerminalParser } from '../terminal';
 import { codexPlanLabel, detectCodexAccounts } from './accounts';
 import { readLocks, readRolloutHead, rolloutDirs, RolloutIndex, parseRolloutName, LOCKS_DIR, type LockInfo } from './files';
 import type { CodexLive } from './live';
+import { hostFolder } from '../../wsl';
 import {
   createCodexState,
   describeCodexTool,
@@ -143,6 +144,7 @@ interface ThreadTracker {
   backlog: CodexLineResult[];
   inOffice: boolean;
   hookCwd?: string;
+  launchedBy?: string;
   hookRole?: string;
   status: AgentStatus;
   /** Quando o status foi decidido (linha do rollout ou evento de hook): informação mais velha não o muda. */
@@ -481,13 +483,14 @@ export class CodexSource implements AgentSource, CodexLive {
   private enter(t: ThreadTracker, now: number): void {
     const office = this.opts.office;
     if (t.kind === 'main') {
-      const cwd = this.cwdOf(t)!;
+      const cwd = hostFolder(this.cwdOf(t)!);
       office.addMain({
         id: t.key,
         provider: 'codex',
         account: t.acc.id,
         sessionId: t.threadId,
         cwd,
+        launchedBy: t.launchedBy,
         role: MAIN_ROLE,
         startedAt: t.meta?.startedAt ?? t.state.firstAt ?? now,
         status: t.status,
@@ -862,16 +865,16 @@ export class CodexSource implements AgentSource, CodexLive {
 
   // ---------------------------------------------------------------- hooks (CodexLive)
 
-  applyHookEvent(account: string | undefined, input: Record<string, unknown>): boolean {
+  applyHookEvent(account: string | undefined, input: Record<string, unknown>, launchedBy?: string): boolean {
     try {
-      return this.hookEvent(account, input);
+      return this.hookEvent(account, input, launchedBy);
     } catch (err) {
       log.warnOnce(`codex-hook:${errMsg(err)}`, tr('Codex: evento de hook ignorado ({0}).', [errMsg(err)]));
       return false;
     }
   }
 
-  private hookEvent(account: string | undefined, input: Record<string, unknown>): boolean {
+  private hookEvent(account: string | undefined, input: Record<string, unknown>, launchedBy?: string): boolean {
     const event = str(input.hook_event_name);
     if (!event || !HOOK_EVENTS.has(event)) return false;
     const root = str(input.session_id)?.toLowerCase();
@@ -906,6 +909,10 @@ export class CodexSource implements AgentSource, CodexLive {
     const subId = event === 'SubagentStart' || event === 'SubagentStop' ? (agent && isThreadId(agent) ? agent : undefined) : target !== root ? target : undefined;
     if (isSubEvent && !subId) return false;
     const rootT = this.touch(acc, root, now, cwd);
+    if (launchedBy && !rootT.launchedBy) {
+      rootT.launchedBy = launchedBy;
+      if (rootT.inOffice) office.joinLauncher(rootT.key, launchedBy);
+    }
     const t = subId ? this.touch(acc, subId, now, cwd, root, agentType) : rootT;
     this.hintTranscript(acc, subId ?? root, event === 'SubagentStop' ? str(input.agent_transcript_path) : subId ? undefined : str(input.transcript_path));
     this.reconcile(rootT, now, 'hook');

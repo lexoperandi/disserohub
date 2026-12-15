@@ -6,10 +6,10 @@ A partir da 1.0.3, o número de uma release do DisseroHub acompanha o número da
 
 | Identificação | Onde fica | Significado nesta versão |
 | --- | --- | --- |
-| Versão pública do DisseroHub | `distributionVersion(package.json)` | 1.0.8.1 |
-| Revisão própria | `disserohub.revision` | 1 |
-| Base compatível com npm/plugins | `package.json.version` e manifests locais | 1.0.8 |
-| Referência oficial revisada | `disserohub.upstreamReferenceVersion` e `UPSTREAM_REFERENCE_VERSION` | Habblaud 1.0.8 foi comparado e classificado |
+| Versão pública do DisseroHub | `distributionVersion(package.json)` | 1.0.10 |
+| Revisão própria | `disserohub.revision` | 0 |
+| Base compatível com npm/plugins | `package.json.version` e manifests locais | 1.0.10 |
+| Referência oficial revisada | `disserohub.upstreamReferenceVersion` e `UPSTREAM_REFERENCE_VERSION` | Habblaud 1.0.10 foi comparado e classificado |
 | Base técnica integrada | `disserohub.upstreamVersion` e `UPSTREAM_BASE_VERSION` | Habblaud 0.11.0, com backports e customizações registrados |
 
 A referência revisada não declara uma mesclagem integral do motor. A base técnica só muda quando uma integração correspondente for concluída e validada. Essas informações ficam nos metadados e na documentação técnica; a seção Sobre apresenta a versão do Dissero e suas atualizações.
@@ -29,6 +29,14 @@ A partir da 1.0.8.1, o instalador nativo aceita tanto uma versão de referência
 5. Executar `node scripts/version-sync.mjs`; registrar a decisão no CHANGELOG; validar testes, tipos e build. Publicar somente após CI aprovada no commit exato, com a main limpa e igual à origin/main.
 
 O publicador recusa versões que não correspondam à referência registrada ou metadados que contradigam a base técnica. Tags e releases publicadas são preservadas, inclusive a antiga v0.11.3. Commits locais adicionais não alteram automaticamente o número, nem permitem reutilizar uma tag existente. Não antecipar o número de uma versão oficial ainda não revisada.
+
+## Revisão das versões 1.0.9 e 1.0.10
+
+A comparação parte da referência 1.0.8 (`3c59c8d437f9d743bd3b6ebfe2e8253cbaedb587`). A base técnica continua em 0.11.0.
+
+- [1.0.9](https://github.com/marmottajr/habblaud/releases/tag/v1.0.9) · `c6b5362d50968f04fa78f191ab871358b9f40660`. Adaptamos as divisórias de vidro de @edu-lara (#295) para três duplas, mantendo seis mesas e o núcleo jurídico. A planta aberta continua como padrão. Os modos de núcleo compacto e a troca de idioma do upstream não se aplicam à interface local.
+- [1.0.10](https://github.com/marmottajr/habblaud/releases/tag/v1.0.10) · `07c9fb1015b68a54d84cc5466ea25ff4c81b1b2e`. Incorporamos a identificação de pastas equivalentes, os caminhos de execução no WSL e a associação do Codex à sessão que o iniciou (contribuições de @gabrielphdc, #302 e #303). O vínculo altera a sala exibida e preserva a pasta de execução.
+- A consulta periódica de cotas via `codex app-server` (#304) ficou de fora para evitar processos adicionais por conta. O cartão continua dependente dos registros de uso gravados em disco. Atualizações de dependências, imagem Docker e testes exclusivos da consulta periódica ficaram fora desta revisão.
 
 ## Revisão das versões 1.0.4 a 1.0.8
 

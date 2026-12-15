@@ -17,6 +17,7 @@ import {
   type Opener,
 } from './spawn';
 import { runnableClaudeBin } from '../claude-bin';
+import { hostFolder } from '../wsl';
 
 const childProcess = vi.hoisted(() => ({ execFile: vi.fn() }));
 vi.mock('node:child_process', async (importOriginal) => {
@@ -51,6 +52,35 @@ describe('novo agente: pedido e link', () => {
 });
 
 describe('SpawnService', () => {
+  it('modo Node no WSL, pasta do Windows: confere e roda pelo caminho montado; o link do app fica com o do Windows', async () => {
+    const folder = 'c:\\projetos\\vitrine';
+    const run = (here?: (f: string) => string) => {
+      const checked: string[] = [];
+      const ran: string[] = [];
+      const opened: string[] = [];
+      const s = new SpawnService({
+        opener: async (url) => (opened.push(url), { ok: true }),
+        cli: async (req) => (ran.push(req.folder), { ok: false, error: 'Workspace not trusted' }),
+        folderProblem: (f) => (checked.push(f), undefined),
+        ...(here ? { here } : {}),
+        newId: () => 'w1',
+      });
+      s.submit({ folder, prompt: 'oi' });
+      return { s, checked, ran, opened };
+    };
+    const wsl = run((f) => hostFolder(f, 'linux'));
+    await new Promise((ok) => setTimeout(ok, 0));
+    expect(wsl.checked).toEqual(['/mnt/c/projetos/vitrine']);
+    expect(wsl.ran).toEqual(['/mnt/c/projetos/vitrine']);
+    expect(wsl.opened).toEqual([spawnUrl({ folder, prompt: 'oi' })]);
+    expect(wsl.s.get('w1')).toMatchObject({ folder, status: 'opened', how: 'app' });
+    // Sem `here`, vale o hostFolder deste computador (é assim que o servidor cria o SpawnService).
+    const padrao = run();
+    await new Promise((ok) => setTimeout(ok, 0));
+    expect(padrao.checked).toEqual([hostFolder(folder)]);
+    expect(padrao.ran).toEqual([hostFolder(folder)]);
+  });
+
   it('modo direto: confere a pasta e abre o link na hora', async () => {
     const opened: string[] = [];
     const opener: Opener = async (url) => (opened.push(url), { ok: true });

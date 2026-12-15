@@ -10,6 +10,15 @@ do meio (0.**3**.0).
 
 ## [Não lançado]
 
+## [1.0.10] - 2026-12-15
+
+- Em Configurações → Aparência → Salas de projeto, escolha entre salas abertas ou com divisórias de vidro. A nova opção organiza as seis mesas em três duplas e mantém as áreas comuns.
+- O seletor de pastas reúne caminhos equivalentes do Windows e do WSL e mostra o caminho da sessão mais recente. O modo direto usa o caminho montado para abrir o projeto pelo WSL.
+- Um Codex iniciado pelo Claude Code pode aparecer na sala de quem o iniciou, mesmo trabalhando em outra pasta. Quem já usa o hook do Codex deve atualizá-lo com `npm run codex:install` para receber esse vínculo.
+- A atualização não cria processos adicionais para consultar cotas do Codex. O cartão mostra a última leitura disponível nos arquivos da sessão.
+- O manifesto de integridade passa a produzir o mesmo resultado em cópias Git isoladas e clones com as quebras de linha definidas pelo projeto.
+- Integração seletiva do Habblaud 1.0.9 e 1.0.10, com contribuições de @edu-lara e @gabrielphdc.
+
 ## [1.0.8.1] - 2026-12-12
 
 - O instalador nativo agora aceita versões oficiais com três números e revisões do DisseroHub com quatro. A instalação continua restrita à última versão estável publicada em `lexoperandi/disserohub`.
