@@ -9,6 +9,7 @@ export const PREFS_KEY = 'habblaud:prefs';
 
 export interface UiPrefs {
   showNames: boolean;
+  partitions: boolean;
   bubbles: WorldOptions['bubbles'];
   liveliness: WorldOptions['liveliness'];
   /** Ciclo dia/noite: automático (hora local), sempre dia ou sempre noite. */
@@ -39,6 +40,7 @@ export const DEFAULT_PREFS: UiPrefs = {
   liveliness: DEFAULT_WORLD_OPTIONS.liveliness,
   daylight: 'auto',
   theme: 'auto',
+  partitions: false,
   sound: false,
   sounds: DEFAULT_SOUND_SETTINGS,
   browserNotifications: false,
@@ -79,6 +81,7 @@ export function sanitizePrefs(raw: unknown): UiPrefs {
     liveliness: oneOf(o.liveliness, ['calm', 'normal', 'lively'] as const, d.liveliness),
     // preferências antigas: o interruptor "dia e noite" desligado vira "sempre dia"
     daylight: oneOf(o.daylight, ['auto', 'day', 'night'] as const, o.dayNight === false ? 'day' : d.daylight),
+    partitions: o.partitions === true,
     theme: oneOf(o.theme === 'legal' ? 'none' : o.theme, ['auto', 'none', 'christmas', 'halloween'] as const, d.theme),
     sound: bool(o.sound, d.sound),
     sounds: sanitizeSoundSettings(o.sounds),
@@ -117,7 +120,7 @@ export function savePrefs(storage: StorageLike | null, prefs: UiPrefs): void {
 
 /** Parte das preferências que o mundo (canvas) consome. */
 export function worldOptionsFrom(p: UiPrefs): Partial<WorldOptions> {
-  return { showNames: p.showNames, bubbles: p.bubbles, liveliness: p.liveliness, dayNight: p.daylight !== 'day', daylight: p.daylight, theme: p.theme, economy: p.economy, ambientLife: p.ambientLife, legalOffice: true };
+  return { showNames: p.showNames, bubbles: p.bubbles, liveliness: p.liveliness, dayNight: p.daylight !== 'day', daylight: p.daylight, theme: p.theme, partitions: p.partitions, economy: p.economy, ambientLife: p.ambientLife, legalOffice: true };
 }
 
 /** localStorage com proteção contra navegadores que lançam exceção ao acessá-lo. */

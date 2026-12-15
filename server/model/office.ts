@@ -31,6 +31,7 @@ import { hash32 } from '../../shared/hash';
 import { applyPermission } from '../permissions/registry';
 import type { NameStore, StoredCharacter } from './names';
 import { normalizeCwd, roomDisplayNames, SlotAllocator } from './rooms';
+import { folderKey } from '../wsl';
 import { tr } from '../../shared/i18n';
 
 export const OFFLINE_GRACE_MS = 20_000;
@@ -103,6 +104,8 @@ export interface MainInput {
   account: string;
   sessionId: string;
   cwd: string;
+  /** Sessão do Claude Code que iniciou um Codex em outra pasta. */
+  launchedBy?: string;
   role: string;
   startedAt: number;
   status: AgentStatus;
@@ -329,7 +332,7 @@ export class Office {
       this.setStatus(p.id, p.status, p.waitingFor);
       return;
     }
-    const roomId = normalizeCwd(p.cwd);
+    const roomId = this.launcherRoom(p.launchedBy) ?? this.projectRoom(p.cwd);
     this.ensureRoom(roomId, now);
     const chosen = this.roomCharacter(roomId, p.id, p.sessionId);
     // A mesma sessão retomada noutro processo (ex.: "Assumir aqui") mantém o nome, mesmo com o processo antigo
@@ -1111,6 +1114,42 @@ export class Office {
     return out;
   }
 
+  /** Conserva a primeira grafia da pasta para as salas e seus apelidos. */
+  private projectRoom(cwd: string): string {
+    const path = normalizeCwd(cwd);
+    if (this.rooms.has(path)) return path;
+    const key = folderKey(path);
+    for (const id of this.rooms.keys()) if (folderKey(id) === key) return id;
+    return path;
+  }
+
+  private launcherRoom(sessionId?: string): string | undefined {
+    if (!sessionId) return;
+    for (const { info, removeAt } of this.agents.values()) {
+      if (info.kind === 'main' && info.provider !== 'codex' && info.sessionId === sessionId && removeAt === undefined) return info.roomId;
+    }
+    return undefined;
+  }
+
+  /** Um hook pode chegar depois da leitura do arquivo. Mantém a equipe na mesma sala. */
+  joinLauncher(id: string, sessionId: string): void {
+    const room = this.launcherRoom(sessionId);
+    const main = this.agents.get(id)?.info;
+    if (!room || !main || main.kind !== 'main' || main.provider !== 'codex' || main.roomId === room) return;
+    const previous = main.roomId;
+    const team = new Set([id]);
+    for (const { info } of this.agents.values()) {
+      // Cada subagente é inserido depois do respectivo pai.
+      if (info.parentId && team.has(info.parentId)) team.add(info.id);
+      if (team.has(info.id)) info.roomId = room;
+    }
+    if (!this.registeredRooms.has(previous) && ![...this.agents.values()].some(({ info }) => info.roomId === previous)) {
+      this.rooms.delete(previous);
+      this.recomputeRoomNames();
+    }
+    this.markDirty();
+  }
+
   private ensureRoom(roomId: string, now: number): void {
     if (this.rooms.has(roomId)) return;
     this.rooms.set(roomId, { path: roomId, createdAt: now });
@@ -1136,7 +1175,7 @@ export class Office {
 
   /** Pasta escolhida pelo usuário: mantém uma sala disponível entre as sessões. */
   registerProject(path: string, createdAt = this.now()): string {
-    const id = normalizeCwd(path);
+    const id = this.projectRoom(path);
     this.ensureRoom(id, createdAt);
     this.registeredRooms.add(id);
     this.markDirty();
@@ -1145,7 +1184,7 @@ export class Office {
 
   /** Remove apenas o cadastro; agentes presentes continuam ocupando a sala normalmente. */
   unregisterProject(path: string): boolean {
-    const id = normalizeCwd(path);
+    const id = this.projectRoom(path);
     if (!this.registeredRooms.delete(id)) return false;
     if (![...this.agents.values()].some((rec) => rec.info.roomId === id)) this.rooms.delete(id);
     this.recomputeRoomNames();

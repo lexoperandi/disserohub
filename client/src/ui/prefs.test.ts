@@ -54,7 +54,7 @@ describe('preferências', () => {
     expect(() => savePrefs(broken, DEFAULT_PREFS)).not.toThrow();
   });
   it('extrai só as opções do mundo', () => {
-    expect(worldOptionsFrom({ ...DEFAULT_PREFS, daylight: 'day' })).toEqual({ showNames: true, bubbles: 'important', liveliness: 'normal', dayNight: false, daylight: 'day', theme: 'auto', economy: false, ambientLife: true, legalOffice: true });
+    expect(worldOptionsFrom({ ...DEFAULT_PREFS, daylight: 'day' })).toEqual({ showNames: true, bubbles: 'important', liveliness: 'normal', dayNight: false, daylight: 'day', theme: 'auto', partitions: false, economy: false, ambientLife: true, legalOffice: true });
     expect(worldOptionsFrom({ ...DEFAULT_PREFS, daylight: 'night' })).toMatchObject({ dayNight: true, daylight: 'night' });
   });
   it('ciclo dia/noite: valida o modo e migra o interruptor antigo', () => {
@@ -150,4 +150,11 @@ describe('migração do nome antigo (CodeTown)', () => {
     expect(migrateLegacyKeys(full)).toBe(0);
     expect(Object.fromEntries(full.data)).toEqual({ 'codetown:prefs': '{}' });
   });
+});
+
+it('mantém as salas abertas por padrão e salva a escolha de divisórias', () => {
+  expect(sanitizePrefs({ partitions: 'true' }).partitions).toBe(false);
+  const store = memoryStorage({});
+  savePrefs(store, { ...DEFAULT_PREFS, partitions: true });
+  expect(worldOptionsFrom(loadPrefs(store)).partitions).toBe(true);
 });

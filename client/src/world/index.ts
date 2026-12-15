@@ -435,7 +435,12 @@ export function createWorld(canvas: HTMLCanvasElement, store: OfficeStore): Worl
     },
     getOptions: () => ({ ...options }),
     setOptions: (o) => {
+      const relayout = o.partitions !== undefined && o.partitions !== options.partitions;
       options = { ...options, ...o };
+      if (relayout && store.snapshot) {
+        rebuild();
+        onSnapshot();
+      }
       if (o.followSelected !== undefined) camera.follow = o.followSelected && selection?.type === 'agent' ? selection.id : null;
     },
     setViewInsets: (ins) => {

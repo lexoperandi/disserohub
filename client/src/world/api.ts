@@ -19,6 +19,8 @@ export interface WorldOptions {
   daylight?: DaylightMode;
   /** Tema visual: jurídico (sem decoração sazonal), automático, nenhum, Natal ou Halloween. */
   theme?: OfficeTheme;
+  /** Três espaços com duas mesas cada, separados por vidro. */
+  partitions?: boolean;
   /** Reduce canvas rendering to 30 frames/s without changing agent data. */
   economy?: boolean;
   /** Equipe e visitantes do cenário durante o expediente, sem sessões ou chamadas de IA. */
@@ -172,4 +174,5 @@ export const DEFAULT_WORLD_OPTIONS: WorldOptions = {
   followSelected: false,
   dayNight: true,
   theme: 'auto',
+  partitions: false,
 };

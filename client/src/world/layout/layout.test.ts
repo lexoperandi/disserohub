@@ -353,3 +353,19 @@ describe('itens de parede', () => {
     for (const room of roomsFor([1, 3, 7])) expect(room.wallItems.some((w) => w.kind === 'door_frame'), room.id).toBe(true);
   });
 });
+
+it('as divisórias deixam os seis postos e os assentos extras acessíveis dos dois lados do corredor', () => {
+  const slots = [0, 1, 2, 3, 4, 5, 6, 7];
+  const rooms = slots.map(slot => layoutProjectRoom({ id: '/duplas/' + slot, slot, seed: 100 + slot }, theme, true));
+  const b = assembleBuilding(columnsFor(slots), rooms);
+  const elevator = b.spots.find(s => s.kind === 'elevator')!;
+  const reach = b.grid.reachableFrom(elevator.tx, elevator.ty);
+  for (const room of rooms) {
+    expect(room.furniture.filter(f => f.kind === 'glass_partition')).toHaveLength(14);
+    const desks = room.spots.filter(s => s.kind === 'desk');
+    expect(desks).toHaveLength(6);
+    expect(new Set(desks.map(s => s.deskId)).size).toBe(6);
+    expect(room.spots.filter(s => s.kind === 'stool')).toHaveLength(4);
+    expect(room.spots.filter(s => !reach[s.ty * b.grid.w + s.tx]).map(s => s.id)).toEqual([]);
+  }
+});

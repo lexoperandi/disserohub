@@ -236,7 +236,7 @@ describe('telemetria do Hub (Fase 2)', () => {
     expect(seen[0].args.join(' ')).toContain('cabecalho.ps1');
     await expect(readMachineToken({ platform: 'linux', home: '/home/banca', execFn })).resolves.toBe(TOKEN);
     expect(seen[1].command).toBe('sh');
-    expect(seen[1].args[0]).toBe('/home/banca/.dissero/cabecalho.sh');
+    expect(seen[1].args[0]).toBe(join('/home/banca', '.dissero', 'cabecalho.sh'));
     const failing = ((_c: string, _a: string[], _o: unknown, cb: (e: Error | null, out: string) => void) => {
       cb(new Error('sem cofre'), '');
     }) as never;
