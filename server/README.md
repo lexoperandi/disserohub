@@ -21,6 +21,10 @@ O instalador local usa `GET /api/updates/install` para disponibilidade e progres
 | Uso ao vivo (5h e semanal) | `~/.habblaud/usage/<conta>.json`, gravado pelo mod do Habblaud (`npm run mod:install`) ou pelo `scripts/statusline-tap.mjs` (`npm run usage:install`) |
 | Atalho da conta (`c`, `d`...) | linhas `alias x='... claude ...'` de `~/.zshrc`, `~/.bashrc`, `~/.zprofile`, `~/.bash_profile` |
 
+**Contexto do Claude Code.** Para o agente principal, somamos os tokens de entrada e os de leitura e gravação de cache da última resposta. Após uma compactação, vale `compactMetadata.postTokens`. Se esse campo faltar, a medida some até a próxima resposta. O limite vem do arquivo opcional `<usageDir>/context/<sessionId>.json`, gravado pelo `scripts/statusline-tap.mjs` com apenas `sessionId`, `contextWindow` e `fetchedAt`. O leitor confere o arquivo a cada cinco segundos, no máximo. A gravação ocorre quando a janela muda ou precisa ser renovada após um dia. Ao registrar uma nova sessão, o comando remove registros próprios com mais de sete dias.
+
+**Perfis do Codex.** A fonte usa o papel declarado na sessão ou pelo hook. Na ausência deles, o agente principal pode usar `Habblaud-Agent: Nome` no início de `developer_instructions` ou um único link explícito para um perfil TOML em `.codex/agents/`. O leitor valida o nome, ignora referências ambíguas e não abre o arquivo apontado. Apenas o nome vai para `codexProfileName`. O texto das instruções não é salvo por esse recurso.
+
 **Forks** (subagentes que herdam o contexto do pai): o transcript começa com uma linha `fork-context-ref`, a
 cópia da chamada `Agent` do pai (mesmo `tool_use` id do `.meta.json`) e o resultado dela ("Fork started…") junto
 com a instrução do fork. O parser ignora essa cópia — senão o resultado herdado parece o fim do subagente e o fork

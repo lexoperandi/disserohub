@@ -45,6 +45,7 @@ import {
   describeCodexTool,
   endCodexTurn,
   isThreadId,
+  profileName,
   parseRolloutLine,
   startCodexCall,
   type CodexLineResult,
@@ -763,7 +764,8 @@ export class CodexSource implements AgentSource, CodexLive {
     const s = t.state;
     const summary: TranscriptSummary = { tasks: s.tasks, stats: { ...s.stats } };
     if (s.title) summary.title = s.title;
-    const agentRole = t.meta?.agentRole?.trim();
+    const agentRole = t.meta?.agentRole ?? t.hookRole ?? (t.kind === 'main' ? s.mainProfile : undefined);
+    if (agentRole) summary.codexProfileName = agentRole;
     if (t.kind === 'sub' && agentRole) summary.subagentRole = roleOf(agentRole);
     if (s.model) summary.model = s.model;
     const branch = s.gitBranch ?? t.meta?.gitBranch;
@@ -785,6 +787,7 @@ export class CodexSource implements AgentSource, CodexLive {
         state.stats.subagents += prefix.state.stats.subagents;
         state.title ??= prefix.state.title;
         state.model ??= prefix.state.model;
+        if (state.mainProfile === undefined) state.mainProfile = prefix.state.mainProfile;
         if (!state.tasks.length && prefix.state.tasks.length) state.tasks = prefix.state.tasks;
         if (prefix.state.firstAt !== undefined && (state.firstAt === undefined || prefix.state.firstAt < state.firstAt)) state.firstAt = prefix.state.firstAt;
         if (state.questions.merge(prefix.state.questions)) this.decide(t, this.executionStatus(t), Math.max(t.statusAt, state.lastAt ?? 0), undefined, true);
@@ -1013,7 +1016,7 @@ export class CodexSource implements AgentSource, CodexLive {
       t.kind = 'sub';
       t.parentThreadId = parent;
     }
-    if (agentType) t.hookRole ??= agentType;
+    if (agentType) t.hookRole ??= profileName(agentType) ?? undefined;
     if (t.inOffice && !this.opts.office.has(t.key)) {
       if (t.kind === 'sub') this.retireSub(t);
       t.inOffice = false;

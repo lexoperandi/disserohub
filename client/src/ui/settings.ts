@@ -171,6 +171,12 @@ export class SettingsPopover implements UiComponent {
         this.daylight.row,
         sw('ambientLife', tr('Vida no escritório'), tr('Recepção e visitantes de segunda a sexta, das 8h às 18h, no horário deste aparelho. Não representam sessões de agentes.'), flip('ambientLife')),
         sw('economy', tr('Modo econômico'), tr('Desenha o escritório a 30 quadros por segundo. Dados, perguntas e avisos continuam atualizados.'), flip('economy')),
+        sw(
+          'contextUsage',
+          tr('Contexto usado'),
+          tr('Mostra os tokens em uso nos detalhes do agente. Quando o Claude Code informa o limite da sessão, o cartão também mostra uma barra com a porcentagem usada.'),
+          flip('contextUsage'),
+        ),
       ),
       h(
         'div',

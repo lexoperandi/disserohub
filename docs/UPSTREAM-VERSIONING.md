@@ -6,10 +6,10 @@ A partir da 1.0.3, o número de uma release do DisseroHub acompanha o número da
 
 | Identificação | Onde fica | Significado nesta versão |
 | --- | --- | --- |
-| Versão pública do DisseroHub | `distributionVersion(package.json)` | 1.0.10 |
+| Versão pública do DisseroHub | `distributionVersion(package.json)` | 1.0.11 |
 | Revisão própria | `disserohub.revision` | 0 |
-| Base compatível com npm/plugins | `package.json.version` e manifests locais | 1.0.10 |
-| Referência oficial revisada | `disserohub.upstreamReferenceVersion` e `UPSTREAM_REFERENCE_VERSION` | Habblaud 1.0.10 foi comparado e classificado |
+| Base compatível com npm/plugins | `package.json.version` e manifests locais | 1.0.11 |
+| Referência oficial revisada | `disserohub.upstreamReferenceVersion` e `UPSTREAM_REFERENCE_VERSION` | Habblaud 1.0.11 foi comparado e classificado |
 | Base técnica integrada | `disserohub.upstreamVersion` e `UPSTREAM_BASE_VERSION` | Habblaud 0.11.0, com backports e customizações registrados |
 
 A referência revisada não declara uma mesclagem integral do motor. A base técnica só muda quando uma integração correspondente for concluída e validada. Essas informações ficam nos metadados e na documentação técnica; a seção Sobre apresenta a versão do Dissero e suas atualizações.
@@ -29,6 +29,14 @@ A partir da 1.0.8.1, o instalador nativo aceita tanto uma versão de referência
 5. Executar `node scripts/version-sync.mjs`; registrar a decisão no CHANGELOG; validar testes, tipos e build. Publicar somente após CI aprovada no commit exato, com a main limpa e igual à origin/main.
 
 O publicador recusa versões que não correspondam à referência registrada ou metadados que contradigam a base técnica. Tags e releases publicadas são preservadas, inclusive a antiga v0.11.3. Commits locais adicionais não alteram automaticamente o número, nem permitem reutilizar uma tag existente. Não antecipar o número de uma versão oficial ainda não revisada.
+
+## Revisão da versão 1.0.11
+
+Comparamos [1.0.10 com 1.0.11](https://github.com/marmottajr/habblaud/compare/v1.0.10...v1.0.11), de `07c9fb1015b68a54d84cc5466ea25ff4c81b1b2e` a `34135a95b318dcf2e60c590e9de7e911be4b0ecb`. A [release de referência](https://github.com/marmottajr/habblaud/releases/tag/v1.0.11) foi incorporada seletivamente. A base técnica permanece em 0.11.0.
+
+- [#308](https://github.com/marmottajr/habblaud/pull/308) de @roblesleo. Incorporamos o contexto atual do Claude Code, a leitura opcional da janela por sessão, o controle de exibição e a demonstração. O limite só aparece quando informado pelo Claude Code. Adaptamos a renovação e a limpeza dos registros para preservar sessões ativas e arquivos alheios.
+- [#307](https://github.com/marmottajr/habblaud/pull/307) de @saulotarsobc. Adaptamos a identificação do perfil do Codex aos leitores locais de sessões e hooks. A busca considera o perfil e o personagem. O nome do perfil principal pode vir de uma declaração explícita nas instruções do turno.
+- Mantivemos os provedores já suportados, a organização das salas, o núcleo jurídico e o canal de distribuição do DisseroHub. As referências a outros provedores nos testes do upstream não se aplicam. Os manifestos locais e a documentação seguem a versão do fork.
 
 ## Revisão das versões 1.0.9 e 1.0.10
 

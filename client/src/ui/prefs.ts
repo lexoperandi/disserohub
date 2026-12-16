@@ -21,6 +21,8 @@ export interface UiPrefs {
   sounds: SoundSettings;
   /** Notification do navegador para alertas com a aba oculta. */
   browserNotifications: boolean;
+  /** Contexto ocupado (Claude Code): barrinha no cartão da lista lateral e linha "Contexto" na gaveta. Ligado por padrão. */
+  contextUsage: boolean;
   sidebarOpen: boolean;
   feedOpen: boolean;
   feedMode: 'important' | 'all';
@@ -44,6 +46,7 @@ export const DEFAULT_PREFS: UiPrefs = {
   sound: false,
   sounds: DEFAULT_SOUND_SETTINGS,
   browserNotifications: false,
+  contextUsage: true,
   sidebarOpen: true,
   feedOpen: true,
   feedMode: 'important',
@@ -86,6 +89,7 @@ export function sanitizePrefs(raw: unknown): UiPrefs {
     sound: bool(o.sound, d.sound),
     sounds: sanitizeSoundSettings(o.sounds),
     browserNotifications: bool(o.browserNotifications, d.browserNotifications),
+    contextUsage: bool(o.contextUsage, d.contextUsage),
     sidebarOpen: bool(o.sidebarOpen, d.sidebarOpen),
     feedOpen: bool(o.feedOpen, d.feedOpen),
     feedMode: oneOf(o.feedMode, ['important', 'all'] as const, d.feedMode),

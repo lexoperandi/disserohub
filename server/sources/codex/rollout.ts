@@ -48,6 +48,30 @@ export function isThreadId(v: unknown): v is string {
   return typeof v === 'string' && THREAD_ID.test(v);
 }
 
+// O VS Code envia o corpo do .agent.md sem o cabeçalho YAML. Só o nome declarado
+// pode ir para a tela. Não lemos o arquivo apontado nem guardamos as instruções.
+const PROFILE_HEADER = /^Habblaud-Agent:[ \t]*([^\r\n]*)/i;
+const PROFILE_LINK = /\[(?:perfil|profile|profil) ([^\]\r\n]{1,40})\]\((?:\.\.?\/)*\.codex\/agents\/[\w.-]+\.toml\)/iu;
+const PROFILE_NAME = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._-]{0,39}$/u;
+
+/** Só para developer_instructions. Citar um colega ou listar perfis não identifica o principal. */
+export function profileFromInstructions(text: string): string | null {
+  let name = PROFILE_HEADER.exec(text.trimStart())?.[1];
+  if (name === undefined) {
+    // Agentes que encaminham as instruções a um perfil TOML por um link Markdown.
+    const path = '.codex/agents/';
+    const pos = text.indexOf(path);
+    if (pos < 0 || text.lastIndexOf(path) !== pos || !text.includes('developer_instructions')) return null;
+    name = PROFILE_LINK.exec(text)?.[1];
+  }
+  return profileName(name);
+}
+
+export function profileName(name?: string): string | null {
+  const label = name?.trim();
+  return label && PROFILE_NAME.test(label) ? maskedCut(label, 40) : null;
+}
+
 // ------------------------------------------------------------------ session_meta
 
 export type HistoryMode = 'paginated' | 'legacy';
@@ -121,7 +145,8 @@ export function parseSessionMeta(payload: Rec, at?: number): RolloutMeta {
   const nickname = str(src.spawn ? looseGet(src.spawn, 'agent_nickname') : undefined) ?? str(payload.agent_nickname);
   const role = str(src.spawn ? (looseGet(src.spawn, 'agent_role') ?? looseGet(src.spawn, 'agent_type')) : undefined) ?? str(payload.agent_role);
   if (nickname) meta.agentNickname = maskedCut(nickname, 40);
-  if (role) meta.agentRole = maskedCut(role, 40);
+  const profile = profileName(role);
+  if (profile) meta.agentRole = profile;
   return meta;
 }
 
@@ -375,6 +400,8 @@ export function describeCodexTool(rawName: string, input: Rec, namespace?: strin
 // ------------------------------------------------------------------ estado
 
 export interface CodexState {
+  /** Ausente até receber as instruções. Nulo quando a atualização remove o perfil. */
+  mainProfile?: string | null;
   /** session_meta (lido do começo do arquivo, à parte da janela do fim). */
   meta?: RolloutMeta;
   /** Formato: o do session_meta; sem ele, deduzido (o primeiro item paginated ou evento legacy decide). */
@@ -570,7 +597,7 @@ class RolloutLineParser {
         return;
       }
       case 'turn_context':
-        return this.model(p.model);
+        return this.settings(p);
       case 'event_msg':
         return this.event(p);
       case 'response_item':
@@ -583,10 +610,20 @@ class RolloutLineParser {
     }
   }
 
-  private model(v: unknown): void {
-    const m = str(v);
-    if (!m || m === this.s.model) return;
-    this.s.model = m;
+  private settings(settings: Rec): void {
+    const model = str(settings.model);
+    if (model && model !== this.s.model) {
+      this.s.model = model;
+      this.changed();
+    }
+    if (this.s.meta?.parentThreadId || this.s.meta?.agentRole) return;
+    const mode = rec(settings.collaboration_mode);
+    const instructions = rec(mode?.settings)?.developer_instructions;
+    // Uma atualização parcial pode trazer só o modelo. O valor nulo limpa o perfil anterior.
+    if (instructions !== null && typeof instructions !== 'string') return;
+    const profile = instructions ? profileFromInstructions(instructions) : null;
+    if (profile === this.s.mainProfile) return;
+    this.s.mainProfile = profile;
     this.changed();
   }
 
@@ -618,7 +655,7 @@ class RolloutLineParser {
       case 'token_count':
         return this.tokens(p);
       case 'thread_settings_applied':
-        return this.model(rec(p.thread_settings)?.model);
+        return this.settings(rec(p.thread_settings) ?? {});
       // ---- legacy (threads antigos): só o básico
       case 'user_message':
         if (this.paginated()) return;
