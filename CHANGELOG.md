@@ -10,6 +10,13 @@ do meio (0.**3**.0).
 
 ## [Não lançado]
 
+## [1.0.11] - 2026-12-16
+
+- Nos detalhes do agente principal do Claude Code, **Contexto** mostra quantos tokens a conversa ocupa agora. Quando o Claude Code informa o limite da sessão, o cartão também mostra uma barra. Ela fica âmbar acima de 60% e vermelha acima de 85%. Para ocultar os dois indicadores, desative **Configurações → Escritório → Contexto usado**.
+- A lista, a busca, os detalhes e as etiquetas do escritório passam a reconhecer o perfil do Codex. A dica ao passar o mouse mantém o nome do personagem. Se o Codex omitir o perfil principal, uma declaração explícita nas instruções do turno pode identificá-lo.
+- O leitor reutiliza os registros locais e o comando opcional da linha de status do Claude Code. A atualização não inicia serviços adicionais.
+- Integração seletiva do [Habblaud 1.0.11](https://github.com/marmottajr/habblaud/releases/tag/v1.0.11), com contribuições de @roblesleo e @saulotarsobc.
+
 ## [1.0.10] - 2026-12-15
 
 - Em Configurações → Aparência → Salas de projeto, escolha entre salas abertas ou com divisórias de vidro. A nova opção organiza as seis mesas em três duplas e mantém as áreas comuns.

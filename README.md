@@ -33,6 +33,14 @@ Os lembretes usam somente o tempo pessoal. É possível configurar o intervalo d
 
 O histórico começa quando o recurso é ativado, conserva até 93 dias e indica períodos sem observação como **sem dados**. Tempo com o servidor desligado não é reconstruído a partir das conversas. O painel distingue falta de cobertura pessoal de atividade real dos agentes e informa quando não consegue salvar os dados recentes.
 
+## Contexto do Claude Code e perfis do Codex
+
+Desde a versão 1.0.11, **Contexto** nos detalhes do agente principal do Claude Code mostra os tokens ocupados pela conversa na última resposta. Esse valor pode cair após uma compactação. **Tokens de entrada** continua somando o uso ao longo da sessão.
+
+Se a linha de status do Claude Code informar o tamanho da janela ao `scripts/statusline-tap.mjs`, os detalhes mostram a porcentagem e o cartão ganha uma barra. Ela fica âmbar acima de 60% e vermelha acima de 85%. Sem o limite, aparecem apenas os tokens. Desative **Configurações → Escritório → Contexto usado** para ocultar esses indicadores.
+
+No Codex, o nome do perfil aparece na lista, nos detalhes e sobre o personagem. A busca aceita os dois nomes e a dica ao passar o mouse mostra o nome do personagem. Sem um perfil identificado, o personagem conserva sua identificação habitual.
+
 ## Projetos e novas tarefas
 
 **Adicionar projeto** cadastra uma pasta como sala persistente. O cadastro continua visível após o encerramento dos agentes e nos próximos reinícios. Em cada sala, **Nova tarefa** abre o formulário do Claude Code com a pasta preenchida. A sessão começa somente ao confirmar o pedido.

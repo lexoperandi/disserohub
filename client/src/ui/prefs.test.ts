@@ -36,6 +36,12 @@ describe('preferências', () => {
     expect(p.sound).toBe(false);
     expect(p.hiddenAccounts).toEqual(['.claude']);
   });
+  it('contexto usado: ligado por padrão, desligável', () => {
+    expect(DEFAULT_PREFS.contextUsage).toBe(true);
+    expect(sanitizePrefs({}).contextUsage).toBe(true);
+    expect(sanitizePrefs({ contextUsage: false }).contextUsage).toBe(false);
+    expect(sanitizePrefs({ contextUsage: 'não' }).contextUsage).toBe(true);
+  });
   it('salva e carrega de volta', () => {
     const st = memoryStorage();
     savePrefs(st, { ...DEFAULT_PREFS, bubbles: 'none', feedOpen: false });

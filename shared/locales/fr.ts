@@ -2610,6 +2610,11 @@ export const FR: Readonly<Record<string, string>> = {
 
   // Integração seletiva até o Habblaud 1.0.8
   "Fechar aviso de escritório vazio": "Fermer l’avis de bureau vide",
+  "Contexto": "Contexte",
+  "{0} de {1} ({2}%)": "{0} sur {1} ({2} %)",
+  "Contexto: {0}": "Contexte : {0}",
+  "Contexto usado": "Contexte utilisé",
+  "Mostra os tokens em uso nos detalhes do agente. Quando o Claude Code informa o limite da sessão, o cartão também mostra uma barra com a porcentagem usada.": "Affiche le nombre de tokens utilisés dans les détails de l’agent. Quand Claude Code indique la limite de la session, la fiche affiche aussi une barre avec le pourcentage utilisé.",
   "Acesso remoto: a lista de sessões encerradas está ilegível ({0}); quem estava conectado precisa entrar de novo.": "Accès à distance : la liste des sessions terminées est illisible ({0}) ; les personnes connectées doivent se reconnecter.",
   "Acesso remoto: não deu para gravar a lista de sessões encerradas ({0}); vale até o próximo reinício.": "Accès à distance : impossible d'enregistrer la liste des sessions terminées ({0}) ; elle reste valable jusqu'au prochain redémarrage.",
   "Aviso de versão nova falhou: {0}.": "L'avis de nouvelle version a échoué : {0}.",

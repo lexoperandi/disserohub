@@ -6,6 +6,7 @@ import http from 'node:http';
 import { basename, dirname, join } from 'node:path';
 import { HOOK_KEY_FILE, loadHookKey } from './codex/key';
 import { codexDirsRefused, isDefaultDir } from './accounts/detect';
+import { ContextWindowReader } from './accounts/context-window';
 import { AccountsService } from './accounts/service';
 import { isTruthy, loadConfig, messagesOffReason, terminalOffReason } from './config';
 import { createApiHandler, sendJson } from './http/app';
@@ -133,7 +134,7 @@ const office = new Office({
 // pastas do Codex; HABBLAUD_CODEX=0 desliga), com o histórico dela no HistorySet abaixo e as contas registradas por
 // ela mesma (accounts.setProviderAccounts). `codex` também recebe os eventos dos hooks do Codex (CodexLive).
 const sourceOptions = { watch: process.env.HABBLAUD_FS_WATCH !== '0', pollMs: Number(process.env.HABBLAUD_SOURCE_POLL_MS) || 1000 };
-const claude = new ClaudeWatcher({ accounts, office, inDocker: config.inDocker, ...sourceOptions, asyncSubagents: process.env.HABBLAUD_ASYNC_SUBAGENTS === '1' });
+const claude = new ClaudeWatcher({ contextWindows: new ContextWindowReader(config.usageDir), accounts, office, inDocker: config.inDocker, ...sourceOptions, asyncSubagents: process.env.HABBLAUD_ASYNC_SUBAGENTS === '1' });
 const agents = new SourceSet([claude]);
 const codexDirs = config.codex ? discoverCodexDirs(process.env, config.home) : [];
 const codex = codexDirs.length ? new CodexSource({ accounts, office, dirs: codexDirs, env: process.env, home: config.home, ...sourceOptions }) : undefined;

@@ -702,6 +702,22 @@ describe('fonte do Codex: eventos de hook', () => {
     expect(ctx.agent(`.codex:${C}`)?.status).toBe('working');
   });
 
+  it.each([
+    ['Revisão', 'Revisão'],
+    ['A'.repeat(41), undefined],
+    ['Teste\u202eabc', undefined],
+    ['Teste\u0000abc', undefined],
+    ['sk-proj-0123456789abcdef', 'sk-***'],
+  ])('valida o perfil do hook antes de exibir %s', (agentType, expected) => {
+    const ctx = setup();
+    ctx.source.boot();
+    ctx.hook(ev('SessionStart'));
+    expect(ctx.hook(ev('SubagentStart', { agent_id: C, agent_type: agentType }))).toBe(true);
+    const child = ctx.agent('.codex:' + C);
+    expect(child).toBeDefined();
+    expect(child?.codexProfileName).toBe(expected);
+  });
+
   it('atualiza o papel do subagente quando o rollout chega depois do hook', () => {
     const ctx = setup();
     ctx.source.boot();
@@ -711,6 +727,7 @@ describe('fonte do Codex: eventos de hook', () => {
     const id = `.codex:${C}`;
     const initial = ctx.agent(id);
     expect(initial).toMatchObject({ parentId: KEY, role: 'Subagente (Codex)' });
+    expect(initial?.codexProfileName).toBeUndefined();
 
     const now = ctx.now();
     ctx.home.rollout(C, [
@@ -720,7 +737,7 @@ describe('fonte do Codex: eventos de hook', () => {
     ctx.advance(3_100);
     ctx.poll();
 
-    expect(ctx.agent(id)).toMatchObject({ parentId: KEY, name: initial?.name, role: 'Revisor' });
+    expect(ctx.agent(id)).toMatchObject({ parentId: KEY, name: initial?.name, role: 'Revisor', codexProfileName: 'revisor' });
     expect(ctx.agent()?.role).toBe('Agente principal (Codex)');
   });
 
@@ -1217,4 +1234,51 @@ it('agrupa caminhos do Windows e do WSL sem misturar projetos POSIX diferentes',
   ctx.hook({ hook_event_name: 'SessionStart', session_id: T, cwd: 'C:/projeto', source: 'exec' });
   expect(ctx.agent()?.roomId).toBe('/mnt/c/Projeto');
   expect(ctx.office.registerProject('/home/Projeto')).not.toBe(ctx.office.registerProject('/home/projeto'));
+});
+
+describe('fonte do Codex: nome do perfil principal', () => {
+  it('exibe o perfil TOML indicado pelo VS Code sem trocar o nome do personagem', () => {
+    const ctx = setup();
+    const at = ctx.now() - 60_000;
+    const path = ctx.home.rollout(T, [R.meta(T, { at }), R.taskStarted('t1', at)]);
+    ctx.home.lock(T, at);
+    ctx.source.boot();
+    const name = ctx.agent()?.name;
+    expect(name).toBeTruthy();
+
+    const settings = { developer_instructions: 'Siga developer_instructions do [perfil Revisão](../../.codex/agents/revisao.toml).' };
+    ctx.home.append(path, [JSON.stringify({
+      timestamp: new Date(ctx.now()).toISOString(),
+      type: 'event_msg',
+      payload: { type: 'thread_settings_applied', thread_settings: { collaboration_mode: { settings } } },
+    })]);
+    ctx.poll();
+    expect(ctx.agent()).toMatchObject({ name, codexProfileName: 'Revisão' });
+  });
+
+  it.each([
+    [undefined, undefined],
+    ['Connect Monitor', 'Connect Monitor'],
+    ['A'.repeat(40), 'A'.repeat(40)],
+    ['A'.repeat(41), undefined],
+    ['Teste\u202eabc', undefined],
+    ['Teste\u0000abc', undefined],
+    ['sk-proj-0123456789abcdef', 'sk-***'],
+  ])('publica o perfil da sessão quando o Codex informa %s', (agentRole, expected) => {
+    const ctx = setup();
+    const at = ctx.now() - 60_000;
+    ctx.home.rollout(T, [
+      R.meta(T, { at, agentRole }),
+      R.taskStarted('t1', at),
+      R.user(T, 't1', 'u1', 'Validar agentes', at),
+    ]);
+    ctx.home.lock(T, at);
+    ctx.source.boot();
+
+    const main = ctx.agent();
+    expect(main).toMatchObject({ kind: 'main', provider: 'codex', role: 'Agente principal (Codex)' });
+    expect(main?.codexProfileName).toBe(expected);
+    expect(main?.name).toBeTruthy();
+    expect(main?.name).not.toBe(agentRole);
+  });
 });

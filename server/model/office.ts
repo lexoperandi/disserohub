@@ -4,6 +4,7 @@
 import type {
   AccountInfo,
   Activity,
+  AgentContext,
   AgentDetail,
   AgentInfo,
   AgentStats,
@@ -87,8 +88,11 @@ export interface OfficeDeps {
 export interface TranscriptSummary {
   title?: string;
   subagentRole?: string;
+  codexProfileName?: string;
   tasks: TaskItem[];
   stats: AgentStats;
+  /** Contexto ocupado agora (AgentInfo.context); só a fonte do Claude Code informa, e só para o principal. */
+  context?: AgentContext;
   model?: string;
   gitBranch?: string;
   permissionMode?: string;
@@ -393,6 +397,7 @@ export class Office {
     info.sessionId = sessionId;
     info.tasks = [];
     info.stats = zeroStats();
+    delete info.context;
     delete info.title;
     this.addActivity(id, { id: `${id}#clear:${++this.seq}`, at: this.now(), ...SPECIAL.cleared() }, true);
     this.markDirty();
@@ -702,8 +707,12 @@ export class Office {
     };
     if (info.kind === 'main') set('title', t.title);
     else if (t.subagentRole !== undefined) set('role', t.subagentRole);
+    if (info.provider === 'codex') set('codexProfileName', t.codexProfileName);
     set('tasks', t.tasks.map((x) => ({ ...x })));
     set('stats', { ...t.stats });
+    if (info.context?.tokens !== t.context?.tokens || info.context?.window !== t.context?.window) {
+      set('context', t.context ? { ...t.context } : undefined);
+    }
     set('model', t.model);
     set('gitBranch', t.gitBranch);
     set('permissionMode', t.permissionMode);

@@ -1,6 +1,6 @@
 {
   "name": "habblaud",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "private": true,
   "description": "DisseroHub: ambiente visual de trabalho do Dissero, baseado no Habblaud.",
   "license": "MIT",
@@ -15,7 +15,7 @@
     "dataSchema": 0,
     "upstreamRepository": "marmottajr/habblaud",
     "upstreamVersion": "0.11.0",
-    "upstreamReferenceVersion": "1.0.10"
+    "upstreamReferenceVersion": "1.0.11"
   },
   "type": "module",
   "engines": {
